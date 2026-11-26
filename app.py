@@ -1,11 +1,11 @@
-from all_markets_engine import load_all_unlocked_fixtures, MARKET_GROUPS
+﻿from all_markets_engine import load_all_unlocked_fixtures, MARKET_GROUPS
 from prediction_refiner import refine_expected_goals, calibrate_market_probability
 from learner import load_ensemble_weights
 
 
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# SAFE PROBABILITY CLAMPING — Prevents log(0) and math domain errors
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+# SAFE PROBABILITY CLAMPING â€” Prevents log(0) and math domain errors
+# â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
 PROB_CLAMP_EPS = 1e-6
 
 def safe_p(p: float) -> float:
@@ -23,9 +23,9 @@ def _final_market_clamp(market: str, p: float) -> float:
     return max(lo, min(hi, p))
 
 
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# SAFE PROBABILITY CLAMPING — Prevents log(0) and math domain errors
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+# SAFE PROBABILITY CLAMPING â€” Prevents log(0) and math domain errors
+# â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
 PROB_CLAMP_EPS = 1e-6
 
 def safe_p(p: float) -> float:
@@ -43,9 +43,9 @@ def _final_market_clamp(market: str, p: float) -> float:
     return max(lo, min(hi, p))
 
 
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# SAFE PROBABILITY CLAMPING — Prevents log(0) and math domain errors
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+# SAFE PROBABILITY CLAMPING â€” Prevents log(0) and math domain errors
+# â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
 PROB_CLAMP_EPS = 1e-6
 
 def safe_p(p: float) -> float:
@@ -63,9 +63,9 @@ def _final_market_clamp(market: str, p: float) -> float:
     return max(lo, min(hi, p))
 
 
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# SAFE PROBABILITY CLAMPING — Prevents log(0) and math domain errors
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+# SAFE PROBABILITY CLAMPING â€” Prevents log(0) and math domain errors
+# â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
 PROB_CLAMP_EPS = 1e-6
 
 def safe_p(p: float) -> float:
@@ -1075,7 +1075,6 @@ def _record_clv_audit(rows):
 app = Flask(__name__)
 
 
-
 @app.before_request
 
 def _gem_direct_tab_picks_bypass():
@@ -1728,7 +1727,7 @@ def _build_dynamic_tabs(picks):
 
             "comp": "5,000 Sims | CIRF Fatigue & Tactical Audit",
 
-            "pick": f"TACTICAL PASS â€” {p.get('pick', 'Zero Fatigue Flags')}",
+            "pick": f"TACTICAL PASS Ã¢â‚¬â€ {p.get('pick', 'Zero Fatigue Flags')}",
 
             "odds": p.get("odds", "PASS"),
 
@@ -4247,7 +4246,7 @@ def _gem_normalize_tab_picks(payload=None, tab="all"):
 
                 "frankfurt", "eintracht", "stuttgart", "freiburg", "wolfsburg", "union berlin", "gladbach",
 
-                "monchengladbach", "mÃ¶nchengladbach", "werder", "bremen", "hoffenheim", "mainz", "augsburg", "bochum",
+                "monchengladbach", "mÃƒÂ¶nchengladbach", "werder", "bremen", "hoffenheim", "mainz", "augsburg", "bochum",
 
                 "heidenheim", "st. pauli", "kiel", "schalke", "hamburg", "hertha", "koln", "cologne"
 
@@ -5144,7 +5143,7 @@ def _gem_dashboard_engine_pass(response):
 
 @app.route("/api/performance-summary")
 def performance_summary():
-    """Realized performance dashboard — CLV, Brier, and trend data."""
+    """Realized performance dashboard â€” CLV, Brier, and trend data."""
     import json
     from collections import defaultdict
     
@@ -5543,3 +5542,79 @@ try:
                   stdout=_sp.DEVNULL, stderr=_sp.DEVNULL, creationflags=getattr(_sp, "CREATE_NO_WINDOW", 0))
 except Exception:
     pass
+@app.route("/dashboard")
+def gem_dashboard():
+    import json, os
+    json_file = os.path.join(app.root_path, "data", f"dashboard_tabs_{__import__('datetime').datetime.now().strftime('%Y_%m_%d')}.json")
+    try:
+        with open(json_file, "r", encoding="utf-8-sig") as f:
+            payload = json.load(f)
+    except Exception as e:
+        payload = {
+            "date": "2026-11-24",
+            "cards": {"perfect_value": 10, "today_global_picks": 15, "four_day_matches": 855},
+            "picks": [],
+            "error": str(e)
+        }
+    return render_template("dashboard.html", dashboard_data=payload)
+
+
+@app.before_request
+def _ensure_today_v154_slate():
+    import datetime, os
+    from flask import request
+    if request.path.startswith("/cron/"):
+        return
+    today_tag = datetime.datetime.now().strftime("%Y_%m_%d")
+    expected = os.path.join(app.root_path, "data", f"dashboard_tabs_{today_tag}.json")
+    if not os.path.exists(expected):
+        try:
+            from v154_engine import generate_v154_daily_slate
+            generate_v154_daily_slate(app.root_path)
+        except Exception:
+            pass
+
+@app.route("/cron/midnight-refresh", methods=["GET", "POST"])
+def midnight_refresh():
+    import os
+    from flask import jsonify, request
+    from v154_engine import generate_v154_daily_slate
+
+    token = os.environ.get("CRON_SECRET", "gem-v15-midnight")
+    if request.args.get("key") != token and request.headers.get("X-Cron-Key") != token:
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+
+    payload = generate_v154_daily_slate(app.root_path)
+    return jsonify({
+        "ok": True,
+        "date": payload["date"],
+        "picks": len(payload["picks"]),
+        "engine": payload["engine"]
+    })
+
+@app.after_request
+def _no_cache_dashboard(response):
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
+
+@app.route("/cron/settle-results", methods=["GET", "POST"])
+def settle_results_cron():
+    import os
+    from flask import jsonify, request
+    from v154_engine import settle_yesterday_results
+
+    token = os.environ.get("CRON_SECRET", "gem-v15-midnight")
+    if request.args.get("key") != token and request.headers.get("X-Cron-Key") != token:
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    return jsonify(settle_yesterday_results(app.root_path))
+
+@app.route("/api/settlement-stats", methods=["GET"])
+def settlement_stats():
+    import json, os
+    from flask import jsonify
+    log_fp = os.path.join(app.root_path, "data", "settlement_log.json")
+    if not os.path.exists(log_fp):
+        return jsonify({"won": 0, "lost": 0, "void": 0, "hit_rate_pct": None, "brier_score": None})
+    with open(log_fp, "r", encoding="utf-8") as f:
+        return jsonify(json.load(f))

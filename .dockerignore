@@ -1,5 +1,11 @@
-﻿.git
+.git
 .venv
+venv
 __pycache__
 *.pyc
-.DS_Store
+.env
+*.log
+*.bak
+*.zip
+backup_*
+tests
