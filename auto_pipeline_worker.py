@@ -1,4 +1,4 @@
-# === GEM V15-DC-13.8 CONTINUOUS BACKGROUND AUTOMATION WORKER ===
+# === GM V15 PRO-DC-13.8 CONTINUOUS BACKGROUND AUTOMATION WORKER ===
 import subprocess, time, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent

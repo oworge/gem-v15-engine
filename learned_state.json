@@ -1,0 +1,17 @@
+{
+  "version": "v218-self-learn",
+  "last_evolved": "2026-11-27T21:06:07Z",
+  "samples_processed": 0,
+  "league_weights": {},
+  "league_rho": {},
+  "beta_cal": {
+    "a": 1.04,
+    "b": 1.04
+  },
+  "submodel_weights": {
+    "dc": 0.3,
+    "pi": 0.25,
+    "elo": 0.2,
+    "sharp": 0.25
+  }
+}

@@ -1,4 +1,4 @@
-# === GEM V15-DC-13.3 PERMANENT ALL-MARKETS ENGINE ===
+# === GM V15 PRO-DC-13.3 PERMANENT ALL-MARKETS ENGINE ===
 import math
 import json
 import pathlib

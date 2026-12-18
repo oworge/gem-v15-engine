@@ -1,0 +1,45 @@
+{
+    "liveArbs":  [
+                     {
+                         "profit":  1.2,
+                         "fixture":  "Inter Club d\u0027Escaldes v AGF Aarhus"
+                     },
+                     {
+                         "profit":  0.9,
+                         "fixture":  "Pafos FC v Hearts"
+                     },
+                     {
+                         "profit":  0.7,
+                         "fixture":  "AS Roma v Juventus"
+                     },
+                     {
+                         "profit":  0.5,
+                         "fixture":  "Southampton v Blackburn Rovers"
+                     },
+                     {
+                         "profit":  0.5,
+                         "fixture":  "Manchester City v Hull City"
+                     },
+                     {
+                         "profit":  0.5,
+                         "fixture":  "Frosinone v Lazio"
+                     },
+                     {
+                         "profit":  0.3,
+                         "fixture":  "PFC CSKA Sofia v FC Thun"
+                     },
+                     {
+                         "profit":  0.2,
+                         "fixture":  "Valencia v Espanyol"
+                     },
+                     {
+                         "profit":  0.2,
+                         "fixture":  "Torino v Cagliari"
+                     },
+                     {
+                         "profit":  0.1,
+                         "fixture":  "Ajax v Getafe"
+                     }
+                 ],
+    "oddsUpdated":  "Fri 18 Dec, 09:45 UTC"
+}

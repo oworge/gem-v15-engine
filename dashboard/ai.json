@@ -1,0 +1,17 @@
+{
+    "sevenDayRecord":  {
+                           "matchResults":  {
+                                                "original":  51.7,
+                                                "ai":  52.2
+                                            },
+                           "over25":  {
+                                          "original":  62.2,
+                                          "ai":  62.2
+                                      },
+                           "btts":  {
+                                        "original":  52,
+                                        "ai":  50.4
+                                    }
+                       },
+    "oddsUpdated":  "Fri 18 Dec, 09:45 UTC"
+}

@@ -1,0 +1,103 @@
+{
+    "fixtures":  [
+                     {
+                         "homeChance":  53,
+                         "away":  "Tenerife",
+                         "awayChance":  21,
+                         "kickoff":  "2026-12-17T18:00:00Z",
+                         "home":  "Andorra CF",
+                         "comp":  "Copa del Rey",
+                         "drawChance":  27
+                     },
+                     {
+                         "homeChance":  35,
+                         "away":  "Sporting Gijón",
+                         "awayChance":  35,
+                         "kickoff":  "2026-12-17T18:00:00Z",
+                         "home":  "Cádiz CF",
+                         "comp":  "Copa del Rey",
+                         "drawChance":  30
+                     },
+                     {
+                         "homeChance":  7,
+                         "away":  "Everton",
+                         "awayChance":  78,
+                         "kickoff":  "2026-12-17T20:00:00Z",
+                         "home":  "Fleetwood Town",
+                         "comp":  "EFL Cup",
+                         "drawChance":  15
+                     },
+                     {
+                         "homeChance":  30,
+                         "away":  "Salford City",
+                         "awayChance":  46,
+                         "kickoff":  "2026-12-17T20:00:00Z",
+                         "home":  "Crewe Alexandra",
+                         "comp":  "League 2",
+                         "drawChance":  24
+                     },
+                     {
+                         "homeChance":  69,
+                         "away":  "Getafe",
+                         "awayChance":  13,
+                         "kickoff":  "2026-12-17T20:00:00Z",
+                         "home":  "Ajax",
+                         "comp":  "UEFA Europa Conference League",
+                         "drawChance":  18
+                     },
+                     {
+                         "homeChance":  86,
+                         "away":  "Mjällby AIF",
+                         "awayChance":  5,
+                         "kickoff":  "2026-12-17T20:00:00Z",
+                         "home":  "Atalanta BC",
+                         "comp":  "UEFA Europa Conference League",
+                         "drawChance":  9
+                     },
+                     {
+                         "homeChance":  90,
+                         "away":  "KuPS Kuopio",
+                         "awayChance":  3,
+                         "kickoff":  "2026-12-17T20:00:00Z",
+                         "home":  "FC Nordsjaelland",
+                         "comp":  "UEFA Europa Conference League",
+                         "drawChance":  7
+                     },
+                     {
+                         "homeChance":  53,
+                         "away":  "Riga FC",
+                         "awayChance":  23,
+                         "kickoff":  "2026-12-17T20:00:00Z",
+                         "home":  "FK Borac Banja Luka",
+                         "comp":  "UEFA Europa Conference League",
+                         "drawChance":  24
+                     }
+                 ],
+    "oddsUpdated":  "Fri 18 Dec, 09:45 UTC",
+    "pickOfTheDay":  {
+                         "record":  "35–13",
+                         "pick":  "FK Borac Banja Luka",
+                         "bestOdds":  1.94,
+                         "ev":  2,
+                         "fixture":  "FK Borac Banja Luka v Riga FC",
+                         "confidence":  53,
+                         "kelly":  5.33,
+                         "fairOdds":  1.9,
+                         "kickoff":  "2026-12-17T20:00:00Z",
+                         "bookie":  "1xBet",
+                         "comp":  "UEFA Europa Conference League"
+                     },
+    "enhancedPick":  {
+                         "record":  "30–12",
+                         "pick":  "Atalanta BC",
+                         "bestOdds":  1.2,
+                         "ev":  1,
+                         "fixture":  "Atalanta BC v Mjällby AIF",
+                         "confidence":  84,
+                         "kelly":  12.55,
+                         "fairOdds":  1.19,
+                         "kickoff":  "2026-12-17T20:00:00Z",
+                         "bookie":  "Coolbet",
+                         "comp":  "UEFA Europa Conference League"
+                     }
+}

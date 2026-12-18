@@ -1,0 +1,62 @@
+﻿[
+  {
+    "match": "Fiorentina v Cagliari",
+    "roi": "+1.2%",
+    "meta": "Football · Serie A - Italy · Mon 7 Dec, 19:45",
+    "market": "Full time result",
+    "legs": [
+      {"stake": 56.22, "sel": "Fiorentina", "odd": 1.80, "book": "Betfred (UK)"},
+      {"stake": 24.68, "sel": "Draw", "odd": 4.10, "book": "Unibet (SE)"},
+      {"stake": 19.09, "sel": "Cagliari", "odd": 5.30, "book": "Unibet (SE)"}
+    ],
+    "summary": "Returns at least 101.18 whichever wins: profit 1.19 on 99.99"
+  },
+  {
+    "match": "Sevilla v Málaga",
+    "roi": "+0.4%",
+    "meta": "Football · La Liga - Spain · Mon 7 Dec, 20:00",
+    "market": "Full time result",
+    "legs": [
+      {"stake": 66.95, "sel": "Sevilla", "odd": 1.50, "book": "1xBet"},
+      {"stake": 20.50, "sel": "Draw", "odd": 4.90, "book": "Unibet (NL)"},
+      {"stake": 12.55, "sel": "Málaga", "odd": 8.00, "book": "Unibet (NL)"}
+    ],
+    "summary": "Returns at least 100.40 whichever wins: profit 0.40 on 100.00"
+  },
+  {
+    "match": "Napoli v Club Brugge",
+    "roi": "+0.2%",
+    "meta": "Football · UEFA Champions League · Tue 8 Dec, 20:00",
+    "market": "Full time result",
+    "legs": [
+      {"stake": 55.06, "sel": "Napoli", "odd": 1.82, "book": "GTbets"},
+      {"stake": 22.27, "sel": "Draw", "odd": 4.50, "book": "Unibet (NL)"},
+      {"stake": 22.67, "sel": "Club Brugge", "odd": 4.42, "book": "1xBet"}
+    ],
+    "summary": "Returns at least 100.20 whichever wins: profit 0.20 on 100.00"
+  },
+  {
+    "match": "Manchester United v RB Leipzig",
+    "roi": "+0.1%",
+    "meta": "Football · UEFA Champions League · Tue 8 Dec, 20:00",
+    "market": "Full time result",
+    "legs": [
+      {"stake": 49.56, "sel": "Manchester United", "odd": 2.02, "book": "Unibet (NL)"},
+      {"stake": 22.55, "sel": "Draw", "odd": 4.44, "book": "Pinnacle"},
+      {"stake": 27.89, "sel": "RB Leipzig", "odd": 3.59, "book": "1xBet"}
+    ],
+    "summary": "Returns at least 100.11 whichever wins: profit 0.11 on 100.00"
+  },
+  {
+    "match": "AS Roma v Sporting Lisbon",
+    "roi": "+0.0%",
+    "meta": "Football · UEFA Champions League · Tue 8 Dec, 20:00",
+    "market": "Full time result",
+    "legs": [
+      {"stake": 65.37, "sel": "AS Roma", "odd": 1.53, "book": "1xBet"},
+      {"stake": 19.81, "sel": "Draw", "odd": 5.05, "book": "BetAnything"},
+      {"stake": 14.82, "sel": "Sporting Lisbon", "odd": 6.75, "book": "Unibet (NL)"}
+    ],
+    "summary": "Returns at least 100.02 whichever wins: profit 0.02 on 100.00"
+  }
+]

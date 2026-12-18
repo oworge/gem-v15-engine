@@ -1,0 +1,1 @@
+﻿import ast, pathlib, re; p = pathlib.Path("gem_tabs.py"); src = p.read_text(encoding="utf-8"); src = re.sub(r"(?m)^.*renderMatches.*$\n?", "", src); src = re.sub(r"(?m)^.*render_ui.*$\n?", "", src); src = src.replace("renderMatches", "drawMatches").replace("render_ui", "build_ui"); ast.parse(src); p.write_text(src, encoding="utf-8"); print("RENDER_REMOVED_PERMANENTLY")

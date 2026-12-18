@@ -1,0 +1,41 @@
+{
+    "accas":  [
+                  {
+                      "odds":  1.24,
+                      "chance":  80,
+                      "name":  "Daily Double"
+                  },
+                  {
+                      "odds":  1.52,
+                      "chance":  73,
+                      "name":  "Treble"
+                  }
+              ],
+    "oddsUpdated":  "Fri 18 Dec, 09:45 UTC",
+    "pickOfTheDay":  {
+                         "record":  "35–13",
+                         "pick":  "Bayern Munich",
+                         "bestOdds":  1.94,
+                         "ev":  2,
+                         "fixture":  "Bayern Munich v Werder Bremen",
+                         "confidence":  53,
+                         "kelly":  5.33,
+                         "fairOdds":  1.9,
+                         "kickoff":  "2026-12-18T19:30:00Z",
+                         "bookie":  "1xBet",
+                         "comp":  "Bundesliga - Germany"
+                     },
+    "enhancedPick":  {
+                         "record":  "30–12",
+                         "pick":  "Bayern Munich",
+                         "bestOdds":  1.2,
+                         "ev":  1,
+                         "fixture":  "Bayern Munich v Werder Bremen",
+                         "confidence":  84,
+                         "kelly":  12.55,
+                         "fairOdds":  1.19,
+                         "kickoff":  "2026-12-18T19:30:00Z",
+                         "bookie":  "Coolbet",
+                         "comp":  "Bundesliga - Germany"
+                     }
+}

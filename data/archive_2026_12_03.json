@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-03",
+  "updated_utc": "2026-12-03 09:48:07",
+  "engine": "V20.2-global-all-markets",
+  "cards": {
+    "perfect_value": 0,
+    "today_global_picks": 1,
+    "four_day_matches": 5
+  },
+  "slips_summary": {
+    "2_fold": {
+      "legs": [
+        "Al Hilal vs Al Diriyah"
+      ],
+      "odds": 0,
+      "joint_prob": 0,
+      "kelly_pct": 0
+    },
+    "3_fold": {
+      "legs": [
+        "Al Hilal vs Al Diriyah"
+      ],
+      "odds": 0,
+      "joint_prob": 0,
+      "kelly_pct": 0
+    }
+  },
+  "picks": [
+    {
+      "ko": "17:30",
+      "date": "2026-12-03",
+      "league": "Saudi Pro League",
+      "match": "Al Hilal vs Al Diriyah",
+      "market": "Result & Over 1.5",
+      "selection": "Al Hilal Result & Over 1.5",
+      "cs_pick": "Al Hilal 2-0 Al Diriyah",
+      "cs_odds": 7.21,
+      "odds": 2.27,
+      "ev_pct": 0.5,
+      "landing_pct": 44,
+      "kelly_pct": 0.25,
+      "stealth_gbp": 5,
+      "clv_pct": 0.29,
+      "score": "2-0",
+      "scoreai_top3": "2-0 (13%) / 1-0 (10%) / 3-0 (10%)",
+      "scoreai_script": "Home Control",
+      "slip": "2-Fold / 3-Fold / 4-Fold",
+      "exec_window": "EXEC 16:15-17:00 GMT",
+      "must_bet": false,
+      "reason": "[EXEC 16:15-17:00 GMT] V21 Result & Over 1.5 [Ref Line] (42%) | BB Market @ 11.0 (Kelly 2.72%) | ScoreAI: Home Control [2-0 (13%) / 1-0 (10%) / 3-0 (10%)]"
+    }
+  ]
+}

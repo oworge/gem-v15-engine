@@ -1,0 +1,50 @@
+{
+    "ledger":  [
+                   {
+                       "odds":  1.94,
+                       "bookie":  "1xBet",
+                       "market":  "Full time result: FK Borac Banja Luka",
+                       "fixture":  "FK Borac Banja Luka v Riga FC",
+                       "date":  "Thu 17 Dec",
+                       "stake":  5.33,
+                       "status":  "Pending"
+                   },
+                   {
+                       "odds":  1.2,
+                       "bookie":  "Coolbet",
+                       "market":  "Full time result: Atalanta BC",
+                       "fixture":  "Atalanta BC v Mjällby AIF",
+                       "date":  "Thu 17 Dec",
+                       "stake":  12.55,
+                       "status":  "Pending"
+                   },
+                   {
+                       "odds":  2.62,
+                       "bookie":  "Coral",
+                       "market":  "Full time result: Hearts",
+                       "fixture":  "Pafos FC v Hearts",
+                       "date":  "Thu 17 Dec",
+                       "stake":  9.27,
+                       "status":  "Pending"
+                   },
+                   {
+                       "odds":  3.76,
+                       "bookie":  "Multi",
+                       "market":  "Accumulator (4 legs)",
+                       "fixture":  "4-fold · Wed 16 Dec",
+                       "date":  "Wed 16 Dec",
+                       "stake":  5,
+                       "status":  "Running"
+                   },
+                   {
+                       "odds":  3.95,
+                       "bookie":  "Multi",
+                       "market":  "Accumulator (5 legs)",
+                       "fixture":  "5-fold · Wed 16 Dec",
+                       "date":  "Wed 16 Dec",
+                       "stake":  2.5,
+                       "status":  "Running"
+                   }
+               ],
+    "oddsUpdated":  "Fri 18 Dec, 09:45 UTC"
+}

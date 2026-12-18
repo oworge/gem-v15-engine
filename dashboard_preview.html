@@ -1,0 +1,127 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Value Predictions Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #263349;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-bg: rgba(16, 185, 129, 0.15);
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+    /* Sticky Top Filter Bar */
+    .top-bar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px);
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+    }
+    .search-input {
+      width: 100%; padding: 10px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      margin-bottom: 10px; font-size: 0.95rem;
+    }
+    .pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .pill {
+      padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted); font-size: 0.85rem;
+      white-space: nowrap; cursor: pointer;
+    }
+    .pill.active { background: var(--accent); color: #052e16; border-color: var(--accent); font-weight: 600; }
+
+    /* Main Feed */
+    .feed { max-width: 820px; margin: 16px auto; padding: 0 16px; display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; transition: background 0.15s;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .league-time { font-size: 0.8rem; color: var(--muted); }
+    .edge-badge {
+      background: var(--accent-bg); color: var(--accent);
+      padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+    }
+    .match-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; }
+
+    /* 5-Point Action Row */
+    .pick-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(15, 23, 42, 0.5); padding: 10px 12px; border-radius: 8px;
+    }
+    .pick-market { font-weight: 600; color: #e2e8f0; }
+    .odds-compare { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .add-btn {
+      background: var(--accent); color: #052e16; border: none;
+      padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Progressive Disclosure Details */
+    details { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+    summary { cursor: pointer; color: #cbd5e1; user-select: none; }
+    .analytics-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+
+    /* Floating Bottom Slip Bar */
+    .floating-slip {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 32px); max-width: 788px;
+      background: #10b981; color: #052e16; padding: 14px 18px;
+      border-radius: 12px; display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; box-shadow: 0 10px 25px rgba(0,0,0,0.45); cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <input class="search-input" type="text" placeholder="Search team or league..." />
+    <div class="pills">
+      <button class="pill active">All Value</button>
+      <button class="pill">High Edge (+5%)</button>
+      <button class="pill">Daily Pick (10-Fold)</button>
+      <button class="pill">Starting Soon</button>
+    </div>
+  </div>
+
+  <main class="feed">
+    <div class="card">
+      <div class="card-top">
+        <span class="league-time">UEFA Europa League • 20:00</span>
+        <span class="edge-badge">+7.4% EV</span>
+      </div>
+      <div class="match-title">Real Sociedad vs. Ajax</div>
+      <div class="pick-row">
+        <div>
+          <div class="pick-market">Over 2.5 Goals</div>
+          <div class="odds-compare">Bookie: <strong>1.95</strong> • Fair: 1.81</div>
+        </div>
+        <button class="add-btn">+ Add (1.95)</button>
+      </div>
+      <details>
+        <summary>Model Breakdown &amp; Metrics</summary>
+        <div class="analytics-grid">
+          <div><strong>Win Prob:</strong> 55.2%</div>
+          <div><strong>Kelly Stake:</strong> 2.4u</div>
+          <div><strong>CLV Trend:</strong> Positive</div>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <div class="floating-slip">
+    <span>Bet Slip (1 Selection)</span>
+    <span>Combined Odds: 1.95 ▲</span>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,150 @@
+{
+    "picks":  [
+                  {
+                      "pick":  "Real Madrid",
+                      "fixture":  "Real Ávila v Real Madrid",
+                      "confidence":  97
+                  },
+                  {
+                      "pick":  "AS Monaco",
+                      "fixture":  "AS Monaco v Lincoln Red Imps FC",
+                      "confidence":  94
+                  },
+                  {
+                      "pick":  "FC Nordsjaelland",
+                      "fixture":  "FC Nordsjaelland v KuPS Kuopio",
+                      "confidence":  90
+                  },
+                  {
+                      "pick":  "Barcelona",
+                      "fixture":  "Barcelona v Real Sociedad",
+                      "confidence":  88
+                  },
+                  {
+                      "pick":  "FC Twente Enschede",
+                      "fixture":  "FC Twente Enschede v FC Kairat",
+                      "confidence":  86
+                  },
+                  {
+                      "pick":  "Atalanta BC",
+                      "fixture":  "Atalanta BC v Mjällby AIF",
+                      "confidence":  86
+                  },
+                  {
+                      "pick":  "Galatasaray",
+                      "fixture":  "Galatasaray v Alanyaspor",
+                      "confidence":  83
+                  },
+                  {
+                      "pick":  "SC Freiburg",
+                      "fixture":  "FK Kauno Žalgiris v SC Freiburg",
+                      "confidence":  83
+                  },
+                  {
+                      "pick":  "SC Braga",
+                      "fixture":  "SC Braga v KF Egnatia",
+                      "confidence":  81
+                  },
+                  {
+                      "pick":  "Manchester City",
+                      "fixture":  "Manchester City v Hull City",
+                      "confidence":  79
+                  },
+                  {
+                      "pick":  "Everton",
+                      "fixture":  "Fleetwood Town v Everton",
+                      "confidence":  78
+                  },
+                  {
+                      "pick":  "Inter Milan",
+                      "fixture":  "Lecce v Inter Milan",
+                      "confidence":  76
+                  },
+                  {
+                      "pick":  "Torku Konyaspor",
+                      "fixture":  "Torku Konyaspor v Eyüpspor",
+                      "confidence":  75
+                  },
+                  {
+                      "pick":  "Bayern Munich",
+                      "fixture":  "Bayern Munich v Werder Bremen",
+                      "confidence":  74
+                  },
+                  {
+                      "pick":  "AGF Aarhus",
+                      "fixture":  "Inter Club d\u0027Escaldes v AGF Aarhus",
+                      "confidence":  71
+                  },
+                  {
+                      "pick":  "York City",
+                      "fixture":  "York City v Crawley Town",
+                      "confidence":  70
+                  },
+                  {
+                      "pick":  "Bournemouth",
+                      "fixture":  "Bournemouth v Coventry City",
+                      "confidence":  70
+                  },
+                  {
+                      "pick":  "Ajax",
+                      "fixture":  "Ajax v Getafe",
+                      "confidence":  69
+                  },
+                  {
+                      "pick":  "Middlesbrough",
+                      "fixture":  "Middlesbrough v Portsmouth",
+                      "confidence":  69
+                  },
+                  {
+                      "pick":  "FK Jablonec",
+                      "fixture":  "FK Jablonec v FC Iberia 1999",
+                      "confidence":  68
+                  },
+                  {
+                      "pick":  "NEC Nijmegen",
+                      "fixture":  "NEC Nijmegen v ADO Den Haag",
+                      "confidence":  67
+                  },
+                  {
+                      "pick":  "Celtic",
+                      "fixture":  "Aberdeen v Celtic",
+                      "confidence":  67
+                  },
+                  {
+                      "pick":  "FC Midtjylland",
+                      "fixture":  "FC Midtjylland v Hajduk Split",
+                      "confidence":  67
+                  },
+                  {
+                      "pick":  "Bayer Leverkusen",
+                      "fixture":  "Bayer Leverkusen v Eintracht Frankfurt",
+                      "confidence":  67
+                  },
+                  {
+                      "pick":  "Fenerbahce",
+                      "fixture":  "Kasimpasa SK v Fenerbahce",
+                      "confidence":  66
+                  },
+                  {
+                      "pick":  "Sevilla",
+                      "fixture":  "Sevilla v Real Racing Club de Santander",
+                      "confidence":  63
+                  },
+                  {
+                      "pick":  "Swansea City",
+                      "fixture":  "Swansea City v Preston North End",
+                      "confidence":  63
+                  },
+                  {
+                      "pick":  "Basaksehir",
+                      "fixture":  "Basaksehir v Erzurum BB",
+                      "confidence":  62
+                  },
+                  {
+                      "pick":  "Augsburg",
+                      "fixture":  "Augsburg v SC Paderborn",
+                      "confidence":  60
+                  }
+              ],
+    "oddsUpdated":  "Fri 18 Dec, 09:45 UTC"
+}

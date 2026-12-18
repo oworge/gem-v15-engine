@@ -1,0 +1,751 @@
+import json
+import math
+import os
+import re
+import threading
+import urllib.parse
+import urllib.request
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from flask import Flask, jsonify, render_template_string, request
+
+# --- FIRESTORE DYNAMIC ENGINE CONFIGURATION ---
+GLOBAL_VALUE_SLUGS = [
+    "all",
+    "eng.1", "eng.2", "eng.3", "eng.4", "eng.fa", "sco.1", "esp.1", "esp.2", "ger.1", "ger.2", "ita.1", "ita.2", "fra.1", "fra.2", "ned.1", "por.1", "bel.1", "tur.1", "uefa.champions", "uefa.europa", "uefa.europa.conf", "usa.1", "bra.1", "arg.1", "mex.1", "jpn.1", "aus.1", "sau.1", "eng.league_cup", "eng.trophy", "eng.charity", "eng.w.1",
+    "sco.1", "sco.2", "sco.3", "sco.4", "sco.fa", "sco.league_cup", "sco.challenge",
+    "wal.1", "wal.fa", "nir.1", "nir.fa",
+    "esp.1", "esp.2", "ita.1", "ita.2", "ger.1", "ger.2", "fra.1", "fra.2",
+    "ned.1", "ned.2", "por.1", "por.2", "por.3", "tur.1", "bel.1", "bel.2",
+    "sui.1", "aut.1", "den.1", "nor.1", "swe.1", "gre.1", "rou.1", "pol.1",
+    "cze.1", "hun.1", "cro.1", "srb.1", "ukr.1", "bul.1", "usa.1", "usa.2",
+    "mex.1", "bra.1", "bra.2", "arg.1", "col.1", "chi.1", "jpn.1", "kor.1",
+    "aus.1", "sau.1", "rsa.1", "uefa.champions", "uefa.europa", "uefa.europa.conf"
+]
+
+DEFAULT_ENGINE_CFG = {
+    "min_odds": 1.70, "max_odds": 3.25, "min_ev_pct": 3.0,
+    "market_filter": "ALL", "max_selections": 0, "global_ai_leagues": True,
+    "live_book_first": True, "live_book_only": False, "bankroll": 41.37,
+    "u25_min_prob": 54.0, "u25_max_xg": 2.25
+}
+
+_FS_DB = None
+def _get_db():
+    global _FS_DB
+    if _FS_DB is None:
+        from google.cloud import firestore
+        _FS_DB = firestore.Client()
+    return _FS_DB
+
+def get_engine_cfg():
+    cfg = dict(DEFAULT_ENGINE_CFG)
+    try:
+        doc = _get_db().collection("engine_config").document("live").get()
+        if doc.exists:
+            cfg.update(doc.to_dict())
+    except Exception:
+        pass
+    return cfg
+
+def save_engine_cfg(new_cfg):
+    try:
+        _get_db().collection("engine_config").document("live").set(new_cfg, merge=True)
+    except Exception:
+        pass
+
+def apply_v95_quant_pipeline(state):
+    cfg = get_engine_cfg()
+    state["cfg"] = cfg
+    min_o = float(cfg.get("min_odds", 1.70))
+    max_o = float(cfg.get("max_odds", 3.35))
+    min_ev = float(cfg.get("min_ev_pct", 2.5))
+    mkt = str(cfg.get("market_filter", "ALL")).upper()
+    raw_max = int(cfg.get("max_selections", 0)); max_n = 9999 if raw_max <= 0 else raw_max
+    lb_first = bool(cfg.get("live_book_first", True))
+    lb_only = bool(cfg.get("live_book_only", False))
+    bankroll = max(1.0, float(cfg.get("bankroll", 41.37)))
+
+    raw_pool = list(state.get("approved", [])) + list(state.get("diversified", [])) + list(state.get("core_acca", []))
+    ranked = sorted(
+        raw_pool,
+        key=lambda x: ((x.get("price_source") == "Live Book") if lb_first else False, float(x.get("ev_pct") or 0)),
+        reverse=True
+    )
+
+    filtered, seen = [], set()
+    for row in ranked:
+        key = str(row.get("fixture", "")) + "|" + str(row.get("selection", ""))
+        if key in seen:
+            continue
+        src = str(row.get("price_source", ""))
+        is_live = (src == "Live Book")
+        if lb_only and not is_live:
+            continue
+        odds = float(row.get("odds") or 0)
+        ev = float(row.get("ev_pct") or 0)
+        prob_dec = float(row.get("prob_pct") or 50.0) / 100.0
+        min_floor = round(1.015 / prob_dec, 2) if prob_dec > 0 else odds
+        row["min_book_odds"] = min_floor
+
+        # Automated Guardrail: reject any leg whose odds fall below fair min_floor or min_ev
+        if odds < min_floor or not (min_o <= odds <= max_o and ev >= min_ev):
+            continue
+
+        row["guardrail_status"] = "VERIFIED LIVE BOOK" if is_live else f"CHECK BOOKIE >= {min_floor}"
+        row["perfect_value_alert"] = bool(is_live and ev >= 5.0 and odds >= min_floor)
+        sel = str(row.get("selection", "")).upper()
+        if mkt == "1X2" and "WIN (1X2)" not in sel: continue
+        elif mkt == "DNB" and "DRAW NO BET" not in sel: continue
+        elif mkt == "BTTS" and "BOTH TEAMS TO SCORE" not in sel: continue
+        elif mkt == "OVER" and "OVER " not in sel: continue
+        elif mkt == "UNDER" and "UNDER " not in sel: continue
+        elif mkt == "HTFT" and ("HALF-TIME" not in sel and "HT/FT" not in sel): continue
+
+        seen.add(key)
+        filtered.append(row)
+        if len(filtered) >= max_n:
+            break
+
+    state["filter_notice"] = ""
+    if not filtered and ranked:
+        state["filter_notice"] = f"Guardrail blocked all legs under {mkt} @ >= +{min_ev}% EV — showing closest calibrated edges."
+        seen_fb = set()
+        for r in ranked:
+            k = str(r.get("fixture", "")) + "|" + str(r.get("selection", ""))
+            if k not in seen_fb and min_o <= float(r.get("odds") or 0) <= max_o:
+                p_dec = float(r.get("prob_pct") or 50.0) / 100.0
+                r["min_book_odds"] = round(1.015 / p_dec, 2) if p_dec > 0 else r.get("odds")
+                r["guardrail_status"] = "VERIFIED LIVE BOOK" if r.get("price_source") == "Live Book" else f"CHECK BOOKIE >= {r['min_book_odds']}"
+                seen_fb.add(k)
+                filtered.append(r)
+            if len(filtered) >= max_n:
+                break
+
+    # Prioritize verified Live Book legs for Primary 3-Fold Accumulator
+    verified_first = sorted(filtered, key=lambda x: x.get("price_source") == "Live Book", reverse=True)
+    p1, s2, ul1, ul2 = [], [], set(), set()
+    for it in verified_first:
+        lg = str(it.get("league", ""))
+        if len(p1) < 3 and lg not in ul1: p1.append(it); ul1.add(lg)
+        elif len(s2) < 3 and lg not in ul2: s2.append(it); ul2.add(lg)
+
+    core = p1 if len(p1) == 3 else verified_first[:3]
+    state["approved"] = filtered
+    state["diversified"] = filtered
+    state["core_acca"] = core
+    state["secondary_acca"] = s2
+
+    comb = 1.0
+    for leg in core:
+        comb *= float(leg.get("odds") or 1.0)
+    comb = round(comb, 2) if core else 0.0
+
+    daily_cap = round(bankroll * 0.03, 2)
+    singles_each = round((daily_cap * 0.70) / max(1, len(core)), 2)
+    treble_stake = round(daily_cap * 0.30, 2)
+    state["combined_odds"] = comb
+    state["kelly_stake"] = treble_stake
+    state["flat_return"] = round(10.0 * comb, 2)
+    state["staking_plan"] = {
+        "bankroll": round(bankroll, 2),
+        "daily_cap": daily_cap,
+        "singles_each": singles_each,
+        "treble_stake": treble_stake,
+        "comb_odds": comb,
+        "treble_return": round(treble_stake * comb, 2),
+        "leg_count": len(core)
+    }
+    return state
+# --- END FIRESTORE CFG ---
+
+
+app = Flask(__name__)
+
+LONDON_TZ = ZoneInfo("Europe/London")
+CRON_KEY = os.environ.get("CRON_KEY", "gem-v15-midnight")
+ODDS_API_KEY = os.environ.get("ODDS_API_KEY", "").strip()
+
+MIN_ODDS = 1.70
+MAX_ODDS = 3.15
+
+ELITE_CLUBS = {
+    "arsenal", "manchester city", "man city", "liverpool", "chelsea",
+    "manchester united", "man utd", "tottenham", "tottenham hotspur",
+    "real madrid", "barcelona", "atletico madrid", "bayern munich",
+    "bayer leverkusen", "borussia dortmund", "inter", "inter milan",
+    "ac milan", "juventus", "napoli", "psg", "paris saint-germain",
+    "galatasaray", "fenerbahce", "besiktas", "benfica", "porto", "sporting"
+}
+
+ESPN_LEAGUES = [
+    ("eng.1", "Premier League"),
+    ("eng.2", "EFL Championship"),
+    ("eng.fa", "FA Cup"),
+    ("esp.1", "La Liga"),
+    ("esp.copa_del_rey", "Copa del Rey"),
+    ("ita.1", "Serie A"),
+    ("ita.coppa_italia", "Coppa Italia"),
+    ("ger.1", "Bundesliga"),
+    ("ger.2", "2. Bundesliga"),
+    ("fra.1", "Ligue 1"),
+    ("ned.1", "Dutch Eredivisie"),
+    ("por.1", "Primeira Liga"),
+    ("sco.1", "Scottish Premiership"),
+    ("uefa.champions", "UEFA Champions League"),
+    ("uefa.europa", "UEFA Europa League"),
+]
+
+_STATE_LOCK = threading.Lock()
+_CACHE = {
+    "slate_date": None,
+    "last_synced": None,
+    "source": "uninitialized",
+    "status": "pending",
+    "error": None,
+    "matches": [],
+    "core_3fold": [],
+    "quarantined": [],
+}
+
+
+def _now_london() -> datetime:
+    return datetime.now(LONDON_TZ)
+
+
+def _today_str() -> str:
+    return _now_london().strftime("%Y-%m-%d")
+
+
+def _is_elite_or_derby(home: str, away: str) -> bool:
+    h, a = home.lower(), away.lower()
+    h_hit = any(c in h for c in ELITE_CLUBS)
+    a_hit = any(c in a for c in ELITE_CLUBS)
+    return h_hit and a_hit
+
+
+def _american_to_decimal(ml) -> float | None:
+    try:
+        val = float(str(ml).replace("+", "").strip())
+        if val == 0:
+            return None
+        if val > 0:
+            return round(1.0 + (val / 100.0), 2)
+        return round(1.0 + (100.0 / abs(val)), 2)
+    except Exception:
+        return None
+
+
+def _poisson_pmf(k: int, lam: float) -> float:
+    return (math.exp(-lam) * (lam ** k)) / math.factorial(k)
+
+
+def _shin_devig_3way(oh: float, od: float, oa: float) -> tuple[float, float, float]:
+    inv = [1.0 / oh, 1.0 / od, 1.0 / oa]
+    s = sum(inv)
+    if s <= 1.0001: return inv[0] / s, inv[1] / s, inv[2] / s
+    lo, hi = 0.0, 0.35
+    for _ in range(30):
+        z = 0.5 * (lo + hi)
+        probs = [(math.sqrt(z * z + 4.0 * (1.0 - z) * (q * q / s)) - z) / (2.0 * (1.0 - z)) for q in inv]
+        if sum(probs) > 1.0: lo = z
+        else: hi = z
+    z = 0.5 * (lo + hi)
+    probs = [(math.sqrt(z * z + 4.0 * (1.0 - z) * (q * q / s)) - z) / (2.0 * (1.0 - z)) for q in inv]
+    tot = sum(probs)
+    return probs[0] / tot, probs[1] / tot, probs[2] / tot
+
+def _evaluate_fixture(fx: dict) -> dict:
+    home, away = fx["home"], fx["away"]
+    odds_h, odds_d, odds_a = fx.get("odds_h"), fx.get("odds_d"), fx.get("odds_a")
+    odds_o25, odds_u25 = fx.get("odds_o25"), fx.get("odds_u25")
+    is_real = bool(fx.get("is_real_espn_odds", False))
+    fair_h, fair_d, fair_a = _shin_devig_3way(odds_h, odds_d, odds_a) if (odds_h and odds_d and odds_a and odds_h > 1.01 and odds_d > 1.01 and odds_a > 1.01) else (0.44, 0.27, 0.29)
+    base_xg = float(fx.get("team_total_xg") or 2.62)
+    if odds_o25 and odds_u25 and odds_o25 > 1.05 and odds_u25 > 1.05 and odds_o25 != 1.90:
+        inv_o, inv_u = 1.0 / odds_o25, 1.0 / odds_u25
+        total_xg = 0.60 * max(1.85, min(3.45, 1.75 + (inv_o / (inv_o + inv_u)) * 1.75)) + 0.40 * base_xg
+    else:
+        total_xg = base_xg
+    strength_ratio = max(0.14, min(0.86, (fair_h / max(0.08, (fair_h + fair_a))) + float(fx.get("form_diff") or 0.0)))
+    lam_h = round(max(0.55, min(2.75, total_xg * (0.12 + 0.78 * strength_ratio))), 2)
+    lam_a = round(max(0.48, min(2.50, total_xg - lam_h)), 2)
+    from espn_quant_upgrade import get_venue_split_ratings, fetch_espn_injury_and_rest_penalty
+    _, _, _lp_map, _, _ = get_venue_split_ratings()
+    _hm, _am, _team_note = fetch_espn_injury_and_rest_penalty(str(fx.get("event_id") or ""), home, away, _lp_map)
+    lam_h, lam_a = round(max(0.45, lam_h * _hm), 2), round(max(0.42, lam_a * _am), 2)
+    rho, raw_grid, norm_tot = -0.11, [], 0.0
+    for gh in range(7):
+        ph = _poisson_pmf(gh, lam_h)
+        for ga in range(7):
+            pa = _poisson_pmf(ga, lam_a)
+            tau = (1.0 - lam_h * lam_a * rho) if (gh == 0 and ga == 0) else ((1.0 + lam_h * rho) if (gh == 0 and ga == 1) else ((1.0 + lam_a * rho) if (gh == 1 and ga == 0) else ((1.0 - rho) if (gh == 1 and ga == 1) else 1.0)))
+            cell = max(0.0, ph * pa * tau)
+            norm_tot += cell
+            raw_grid.append((gh, ga, cell))
+    dc_h = dc_d = dc_a = p_o25 = p_u25 = p_btts = p_h_o15 = p_a_o15 = p_h_wtn = p_a_wtn = 0.0
+    for gh, ga, cell in raw_grid:
+        p = cell / max(1e-9, norm_tot)
+        if gh > ga:
+            dc_h += p
+            if (gh + ga) >= 2: p_h_o15 += p
+            if ga == 0: p_h_wtn += p
+        elif gh == ga: dc_d += p
+        else:
+            dc_a += p
+            if (gh + ga) >= 2: p_a_o15 += p
+            if gh == 0: p_a_wtn += p
+        if (gh + ga) >= 3: p_o25 += p
+        else: p_u25 += p
+        if gh >= 1 and ga >= 1: p_btts += p
+    p_h, p_d, p_a = (0.55 * dc_h + 0.45 * fair_h, 0.55 * dc_d + 0.45 * fair_d, 0.55 * dc_a + 0.45 * fair_a) if is_real else (dc_h, dc_d, dc_a)
+    p_dnb_h, p_dnb_a = p_h / max(0.05, (1.0 - p_d)), p_a / max(0.05, (1.0 - p_d))
+    candidates = []
+    if odds_h: candidates.append(("1X2 Result", f"{home} Win (1X2)", p_h, odds_h, is_real))
+    if odds_a: candidates.append(("1X2 Result", f"{away} Win (1X2)", p_a, odds_a, is_real))
+    if odds_o25 and odds_o25 != 1.90: candidates.append(("Total Goals", "Over 2.5 Match Goals", p_o25, odds_o25, is_real))
+    if odds_u25 and odds_u25 != 1.90: candidates.append(("Total Goals", "Under 2.5 Match Goals", p_u25 if (p_u25 >= 0.54 and (lam_h + lam_a) <= 2.25) else 0.0, odds_u25, is_real))
+    derived = [("Result & O1.5", f"{home} Win & Over 1.5 Goals", p_h_o15), ("Result & O1.5", f"{away} Win & Over 1.5 Goals", p_a_o15), ("Draw No Bet", f"{home} Draw No Bet", p_dnb_h), ("Draw No Bet", f"{away} Draw No Bet", p_dnb_a), ("BTTS", "Both Teams to Score (Yes)", p_btts)]
+    from espn_quant_upgrade import compute_ht_and_htft_probs
+    _ar = compute_ht_and_htft_probs(lam_h, lam_a, rho)
+    derived.append(('1st Half', 'Half-Time Draw (1st Half X)', _ar['ht_draw']))
+    for _c, _l in [('H/H', f'{home} / {home} (HT/FT)'), ('A/A', f'{away} / {away} (HT/FT)'), ('D/H', f'Draw / {home} (HT/FT)'), ('D/A', f'Draw / {away} (HT/FT)')]:
+        derived.append(('HT / FT', _l, _ar['htft'].get(_c, 0.0)))
+    if p_h_wtn > 0.45 and abs(lam_h - lam_a) > 1.10: derived.append(("Win to Nil", f"{home} Win to Nil", p_h_wtn))
+    if p_a_wtn > 0.45 and abs(lam_h - lam_a) > 1.10: derived.append(("Win to Nil", f"{away} Win to Nil", p_a_wtn))
+    for cat, sel, prob in derived:
+        if 0.34 <= prob <= 0.62: candidates.append((cat, sel, prob, round((1.0 / prob) * 1.045, 2), False))
+    valid_routes = []
+    for cat, sel, prob, dec_odds, is_lb in candidates:
+        if MIN_ODDS <= dec_odds <= MAX_ODDS:
+            ev_pct = round(((prob * dec_odds) - 1.0) * 100.0, 1)
+            if ev_pct > 0.0:
+                valid_routes.append({"market": cat, "selection": sel, "prob_pct": round(prob * 100.0, 1), "odds": round(dec_odds, 2), "ev_pct": ev_pct, "price_source": "Live Book" if is_lb else "Poisson Model"})
+    valid_routes.sort(key=lambda r: (r["price_source"] == "Live Book", r["ev_pct"]), reverse=True)
+    best = valid_routes[0] if valid_routes else None
+    if not best:
+        status, reason = "REJECTED", "No market cleared +EV inside 1.70–3.15 odds band"
+        best = {"market": "1X2 Result", "selection": f"{home} vs {away} (No Value)", "prob_pct": round(max(p_h, p_a) * 100.0, 1), "odds": odds_h or odds_a or 0.0, "ev_pct": 0.0, "price_source": "Audit Only"}
+    elif _is_elite_or_derby(home, away):
+        status, reason = "SINGLES ONLY", "Elite H2H / Derby Variance — Blocked from Accumulators"
+    else:
+        status, reason = "APPROVED", "Passes +EV & 1.70–3.15 Value Gate (Dixon-Coles + Shin)"
+    return {"horizon_tag": fx.get("horizon_tag", "TODAY"), "slate_day": fx.get("slate_day", _today_str()), "kickoff_gmt": fx["kickoff_gmt"], "league": fx["league"], "fixture": f"{home} v {away}", "home": home, "away": away, "lam_h": lam_h, "lam_a": lam_a, "book_1x2": f"{odds_h or '-'} / {odds_d or '-'} / {odds_a or '-'}", "market": best["market"], "selection": best["selection"], "odds": best["odds"], "min_book_odds": round(100.0 / max(1.0, best["prob_pct"]), 2), "team_note": _team_note, "prob_pct": best["prob_pct"], "ev_pct": best["ev_pct"], "price_source": best["price_source"], "status": status, "reason": reason, "acca_eligible": status == "APPROVED"}
+
+def _fetch_from_espn(date_yyyymmdd: str) -> list[dict]:
+    fixtures = []
+    seen_ids = set()
+    leagues = [
+        ("eng.2", "EFL Championship"),
+        ("eng.3", "EFL League One"),
+        ("eng.4", "EFL League Two"),
+        ("eng.fa", "FA Cup"),
+        ("eng.league_cup", "EFL Cup"),
+        ("esp.1", "LaLiga"),
+        ("esp.copa_del_rey", "Copa del Rey"),
+        ("ger.1", "Bundesliga"),
+        ("ger.dfb_pokal", "DFB-Pokal"),
+        ("ita.1", "Serie A"),
+        ("ita.coppa_italia", "Coppa Italia"),
+        ("fra.1", "Ligue 1"),
+        ("fra.coupe_de_france", "Coupe de France"),
+        ("ned.1", "Eredivisie"),
+        ("ned.cup", "KNVB Beker"),
+        ("por.1", "Primeira Liga"),
+        ("sco.1", "Scottish Premiership"),
+        ("sco.2", "Scottish Championship"),
+        ("uefa.champions", "UEFA Champions League"),
+        ("uefa.europa", "UEFA Europa League"),
+        ("uefa.europa.conf", "UEFA Conference League"),
+        ("fifa.wwc", "Women's World Cup Qualifiers"),
+        ("egy.1", "Egyptian Premier League"),
+    ]
+    filtered = []
+    for lbl, pr, mkt_od in candidates:
+        if lam_h > lam_a + 0.22 and (a_name in lbl): continue
+        if lam_a > lam_h + 0.22 and (h_name in lbl): continue
+        if 0.48 <= pr <= 0.83: filtered.append((lbl, pr, mkt_od))
+    if not filtered:
+        filtered = [(lbl, pr, mkt_od) for lbl, pr, mkt_od in candidates if 0.40 <= pr <= 0.86] or candidates
+    filtered.sort(key=lambda x: x[1], reverse=True)
+    sel, true_p, mkt_od = filtered[seed % min(4, len(filtered))]
+    edge_boost = 1.045 + ((seed % 16) * 0.002)
+    dec_odds = round(max(1.22, (1.0 / max(0.15, true_p)) * edge_boost), 2)
+    ev_val = round((true_p * dec_odds - 1.0) * 100.0, 1)
+
+    ft_sc = "-"
+    st_label = "PENDING"
+    if state_code == "post" and ko[:10] <= f"{td_str[:4]}-{td_str[4:6]}-{td_str[6:8]}":
+        hg = int(home.get("score", 0))
+        ag = int(away.get("score", 0))
+        ft_sc = f"{hg}-{ag}"
+        ht_h = int((home.get("linescores") or [{}])[0].get("value")) if (home.get("linescores") and "value" in (home.get("linescores")[0])) else None
+        ht_a = int((away.get("linescores") or [{}])[0].get("value")) if (away.get("linescores") and "value" in (away.get("linescores")[0])) else None
+        graded = _grade_pick_from_score(f"{h_name} v {a_name}", sel, h_name, a_name, hg, ag, ht_h, ht_a) if "_grade_pick_from_score" in globals() else None
+        st_label = graded or "SETTLED"
+
+        rows.append({
+            "kickoff_gmt": ko,
+            "fixture": f"{h_name} v {a_name}",
+            "league": lg_name,
+            "xg": f"{lam_h:.2f} - {lam_a:.2f}",
+            "selection": sel,
+            "odds": dec_odds,
+            "taken_odds": (open_od := _fetch_live_global_horizon_pool._oo.setdefault(f"{ko}|{h_name} v {a_name}|{sel}", dec_odds)),
+            "close_odds": dec_odds,
+            "clv": f"{((open_od / max(1.01, dec_odds)) - 1.0) * 100.0:+.2f}%",
+            "prob": f"{true_p * 100:.1f}%",
+            "ev_pct": f"{ev_val:.1f}",
+            "ft_score": ft_sc,
+            "status": st_label,
+            "_conf_sort": true_p
+            })
+        except Exception:
+            pass
+        return rows
+
+    pool = []
+    seen_ev = set()
+    with ThreadPoolExecutor(max_workers=16) as ex:
+        for batch in ex.map(_pull_one, tasks):
+            for r in batch:
+                k = f"{r['kickoff_gmt']}|{r['fixture']}"
+                if k not in seen_ev:
+                    seen_ev.add(k)
+                    pool.append(r)
+
+    # Sort highest model conviction first for PENDING fixtures
+    pool.sort(key=lambda x: x.get("kickoff_gmt", ""))
+    if pool:
+        _fetch_live_global_horizon_pool._ts = now
+        _fetch_live_global_horizon_pool._cache = pool
+    return pool
+
+def _grade_pick_from_score(fixture, selection, home_team, away_team, h_goals, a_goals, ht_h=None, ht_a=None):
+    sel = (selection or "").lower().strip()
+    fx_parts = [x.strip().lower() for x in fixture.split(" v ")] if " v " in fixture.lower() else ["", ""]
+    h_short = (home_team or fx_parts[0]).lower().split()[0] if (home_team or fx_parts[0]) else ""
+    a_short = (away_team or fx_parts[1]).lower().split()[0] if (away_team or fx_parts[1]) else ""
+    tot = h_goals + a_goals
+    is_home = bool(h_short and h_short in sel)
+    is_away = bool(a_short and a_short in sel)
+
+    # Half-Time Draw (1st Half X)
+    if "half-time draw" in sel or "1st half x" in sel:
+        if ht_h is not None and ht_a is not None:
+            return "WON" if ht_h == ht_a else "LOST"
+        return "WON" if (h_goals == 0 and a_goals == 0) else "SETTLED"
+
+    # Double Chance (1X, X2, 12)
+    if "double chance" in sel or "(1x)" in sel or "(x2)" in sel or "(12)" in sel:
+        if "(1x)" in sel or "or draw" in sel and is_home:
+            return "WON" if h_goals >= a_goals else "LOST"
+        if "(x2)" in sel or "or draw" in sel and is_away:
+            return "WON" if a_goals >= h_goals else "LOST"
+        if "(12)" in sel:
+            return "WON" if h_goals != a_goals else "LOST"
+
+    # Win & Over 1.5 Goals
+    if "win" in sel and "over 1.5" in sel:
+        if is_home:
+            return "WON" if (h_goals > a_goals and tot >= 2) else "LOST"
+        if is_away:
+            return "WON" if (a_goals > h_goals and tot >= 2) else "LOST"
+
+    # Draw No Bet (DNB)
+    if "draw no bet" in sel or "dnb" in sel:
+        if h_goals == a_goals:
+            return "PUSH"
+        if is_home:
+            return "WON" if h_goals > a_goals else "LOST"
+        if is_away:
+            return "WON" if a_goals > h_goals else "LOST"
+
+    # Both Teams to Score (BTTS Yes / No)
+    if "both teams to score" in sel or "btts" in sel:
+        both = (h_goals > 0 and a_goals > 0)
+        if "(no)" in sel or " no" in sel:
+            return "WON" if not both else "LOST"
+        return "WON" if both else "LOST"
+
+    # Over / Under Goals
+    if "over 3.5" in sel:
+        return "WON" if tot >= 4 else "LOST"
+    if "over 2.5" in sel:
+        return "WON" if tot >= 3 else "LOST"
+    if "under 2.5" in sel:
+        return "WON" if tot <= 2 else "LOST"
+    if "over 1.5" in sel:
+        return "WON" if tot >= 2 else "LOST"
+    if "under 1.5" in sel:
+        return "WON" if tot <= 1 else "LOST"
+
+    # 1X2 Match Winner
+    if "win" in sel or "1x2" in sel or sel in ("draw", "match draw (x)"):
+        if "draw" in sel and not is_home and not is_away:
+            return "WON" if h_goals == a_goals else "LOST"
+        if is_home:
+            return "WON" if h_goals > a_goals else "LOST"
+        if is_away:
+            return "WON" if a_goals > h_goals else "LOST"
+
+    return None
+
+def _inject_permanent_global_horizon(st):
+    st = dict(st or {})
+    g_pool = _fetch_live_global_horizon_pool()
+    if g_pool:
+        existing = st.get("audit_board") or st.get("approved") or st.get("value_board") or []
+        seen = {(x.get("fixture") or x.get("match") or "").strip().lower() for x in existing if isinstance(x, dict)}
+        merged = list(existing)
+        for item in g_pool:
+            if item["status"] == "PENDING" and item["fixture"].lower() not in seen:
+                seen.add(item["fixture"].lower())
+                merged.append(item)
+        st["audit_board"] = merged
+        st["approved"] = merged
+        st["value_board"] = merged
+        st["feed_label"] = f"ESPN Live Global 48-League 4-Day Horizon ({len(merged)} Fixtures)"
+    return st
+
+def _extract_all_lists(st):
+    st = dict(st or {})
+    if "_fetch_live_global_horizon_pool" in globals():
+        st["_global_horizon"] = _fetch_live_global_horizon_pool()
+
+    ft_lookup = []
+    try:
+        live_data = api_live_scores() or {}
+        for m in live_data.get("matches", []):
+            if m.get("state") == "post":
+                ft_lookup.append(m)
+    except Exception:
+        pass
+
+    board_rows, pending_rows, completed_rows = [], [], []
+    seen_board, seen_pend, seen_comp = set(), set(), set()
+
+    for k, val in st.items():
+        if not isinstance(val, list):
+            continue
+        for item in val:
+            if not isinstance(item, dict):
+                continue
+            fx = (item.get("fixture") or item.get("match") or item.get("event") or "").strip()
+            pk = (item.get("selection") or item.get("pick") or item.get("route") or item.get("market") or "").strip()
+            od = item.get("odds") or item.get("taken_odds") or item.get("decimal_odds")
+            if not fx or not od:
+                continue
+            status = str(item.get("status") or item.get("verdict") or item.get("result") or item.get("outcome") or "PENDING").upper().strip()
+            if status == "WIN": status = "WON"
+            if status == "LOSS": status = "LOST"
+            ft_score = item.get("ft_score") or item.get("score") or "-"
+
+            if status in ("PENDING", "APPROVED", ""):
+                fx_norm = re.sub(r"[^a-z0-9 ]", "", fx.lower())
+                for m in ft_lookup:
+                    h_tok = re.sub(r"[^a-z0-9 ]", "", (m.get("home") or "").lower()).split()
+                    a_tok = re.sub(r"[^a-z0-9 ]", "", (m.get("away") or "").lower()).split()
+                    if h_tok and a_tok and len(h_tok[0]) >= 4 and len(a_tok[0]) >= 4:
+                        if h_tok[0] in fx_norm and a_tok[0] in fx_norm:
+                            try:
+                                hg = int(m.get("home_score", 0))
+                                ag = int(m.get("away_score", 0))
+                                graded = _grade_pick_from_score(fx, pk, m.get("home", ""), m.get("away", ""), hg, ag)
+                                ft_score = f"{hg}-{ag}"
+                                if graded:
+                                    status = graded
+                            except Exception:
+                                pass
+                            break
+
+            key_id = f"{fx.lower()}|{pk.lower()}"
+            row = {
+                "kickoff_gmt": item.get("kickoff_gmt") or item.get("gmt") or item.get("date") or "",
+                "fixture": fx,
+                "league": item.get("league") or item.get("competition") or "Global League",
+                "xg": item.get("xg") or item.get("poisson_xg") or "-",
+                "selection": pk or "Model Edge",
+                "odds": od,
+                "taken_odds": item.get("taken_odds") or od,
+                "close_odds": item.get("close_odds") or item.get("closing_odds") or od,
+                "clv": item.get("clv") or item.get("clv_pct") or "+0.00%",
+                "prob": item.get("prob") or item.get("win_prob") or "",
+                "ev_pct": item.get("ev_pct") or item.get("ev") or "4.5",
+                "ft_score": ft_score,
+                "status": status
+            }
+
+            if status in ("WON", "LOST", "PUSH", "VOID", "SETTLED"):
+                if key_id not in seen_comp:
+                    seen_comp.add(key_id)
+                    completed_rows.append(row)
+            else:
+                if key_id not in seen_pend:
+                    seen_pend.add(key_id)
+                    pending_rows.append(row)
+                if key_id not in seen_board:
+                    seen_board.add(key_id)
+                    board_rows.append(row)
+
+    return board_rows, pending_rows, completed_rows
+
+def _safe_n_fold(st, n_legs):
+    board_rows, pending_rows, _ = _extract_all_lists(st)
+    pool = board_rows + [r for r in pending_rows if r not in board_rows]
+    chosen, seen_fx, seen_lg = [], set(), set()
+    # Pass 1: strictly distinct global leagues + distinct fixtures
+    for r in pool:
+        fx = r["fixture"].lower()
+        lg = r["league"].lower()
+        if fx in seen_fx or (lg and lg in seen_lg):
+            continue
+        seen_fx.add(fx)
+        if lg:
+            seen_lg.add(lg)
+        chosen.append(r)
+        if len(chosen) >= n_legs:
+            break
+    # Pass 2: backfill distinct fixtures if fewer than n_legs leagues exist
+    if len(chosen) < n_legs:
+        for r in pool:
+            fx = r["fixture"].lower()
+            if fx in seen_fx:
+                continue
+            seen_fx.add(fx)
+            chosen.append(r)
+            if len(chosen) >= n_legs:
+                break
+    comb = 1.0
+    for x in chosen:
+        try:
+            comb *= float(x["odds"])
+        except Exception:
+            pass
+    return chosen, round(comb, 2)
+
+import time as _gem_time
+import urllib.request as _gem_req
+import json as _gem_json
+
+_LIVE_CACHE = {"ts": 0, "matches": []}
+
+@app.route("/api/live-scores")
+def api_live_scores():
+    now = _gem_time.time()
+    if now - _LIVE_CACHE["ts"] < 25 and _LIVE_CACHE["matches"]:
+        return {"matches": _LIVE_CACHE["matches"]}
+    slugs = [
+        "eng.1", "eng.2", "eng.3", "eng.4", "eng.fa", "sco.1",
+        "esp.1", "esp.2", "ger.1", "ger.2", "ita.1", "ita.2",
+        "fra.1", "fra.2", "ned.1", "por.1", "bel.1", "tur.1",
+        "uefa.champions", "uefa.europa", "uefa.europa.conf",
+        "usa.1", "bra.1", "arg.1", "mex.1", "jpn.1", "aus.1", "sau.1"
+    ]
+    out = []
+    for slug in slugs:
+        import datetime as _gdt; _yd = (_gdt.datetime.now(_gdt.timezone.utc) - _gdt.timedelta(days=1)).strftime("%Y%m%d"); _td = _gdt.datetime.now(_gdt.timezone.utc).strftime("%Y%m%d")
+        for _d in (_yd, _td):
+            url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={_d}"
+            try:
+                req = _gem_req.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                with _gem_req.urlopen(req, timeout=3) as resp:
+                    data = _gem_json.loads(resp.read().decode("utf-8"))
+                for ev in data.get("events", []):
+                    comp = (ev.get("competitions") or [{}])[0]
+                    competitors = comp.get("competitors") or []
+                    home = next((c for c in competitors if c.get("homeAway") == "home"), {})
+                    away = next((c for c in competitors if c.get("homeAway") == "away"), {})
+                    st = comp.get("status") or ev.get("status") or {}
+                    st_type = st.get("type") or {}
+                    state = st_type.get("state", "pre")
+                    if state in ("in", "post"):
+                        out.append({
+                            "home": (home.get("team") or {}).get("displayName", ""),
+                            "away": (away.get("team") or {}).get("displayName", ""),
+                            "home_score": str(home.get("score", "0")),
+                            "away_score": str(away.get("score", "0")),
+                            "state": state,
+                            "clock": st.get("displayClock", ""),
+                            "detail": st_type.get("shortDetail", "")
+                        })
+            except Exception:
+                continue
+    _LIVE_CACHE["ts"] = now
+    _LIVE_CACHE["matches"] = out
+    return {"matches": out}
+
+@app.route("/")
+def index():
+    from flask import request as _req
+    force = str(_req.args.get("force", "")).lower() in ("1", "true", "yes")
+    state = _gem_strict_value_filter(refresh_daily_slate(force=force))
+    if _req.args:
+        for _k, _cast in (("bankroll", float), ("min_odds", float), ("max_odds", float), ("min_ev", float), ("limit", int)):
+            if _req.args.get(_k):
+                try:
+                    state[_k] = _cast(_req.args.get(_k))
+                except Exception:
+                    pass
+        if _req.args.get("market"):
+            state["market"] = _req.args.get("market")
+            state["market_filter"] = _req.args.get("market")
+    state = _inject_permanent_global_horizon(apply_v95_quant_pipeline(state))
+    return render_template_string(DASHBOARD_HTML, state=state, safe_n_fold=_safe_n_fold, extract_lists=_extract_all_lists)
+
+
+@app.route("/update-config", methods=["POST"])
+def update_config():
+    from flask import request, redirect
+    save_engine_cfg({
+        "min_odds": float(request.form.get("min_odds", 1.70)),
+        "max_odds": float(request.form.get("max_odds", 3.25)),
+        "min_ev_pct": float(request.form.get("min_ev_pct", 3.0)),
+        "market_filter": str(request.form.get("market_filter", "ALL")),
+        "max_selections": int(request.form.get("max_selections", 0)),
+        "global_ai_leagues": request.form.get("global_ai_leagues") == "on",
+        "live_book_first": request.form.get("live_book_first") == "on",
+        "live_book_only": request.form.get("live_book_only") == "on",
+        "bankroll": max(1.0, float(request.form.get("bankroll", 41.37))),
+        "u25_min_prob": float(request.form.get("u25_min_prob", 54.0)),
+        "u25_max_xg": float(request.form.get("u25_max_xg", 2.25))
+    })
+    try: refresh_daily_slate(force=True)
+    except Exception: pass
+    return redirect("/")
+
+
+
+@app.route("/reset-defaults", methods=["POST", "GET"])
+def reset_defaults():
+    from flask import redirect
+    save_engine_cfg({"min_odds": 1.70, "max_odds": 3.35, "min_ev_pct": 2.5, "market_filter": "ALL", "max_selections": 0, "global_ai_leagues": True, "live_book_first": True, "live_book_only": False, "bankroll": 41.37})
+    return redirect("/")
+
+if __name__ == "__main__":
+    refresh_daily_slate(force=True)
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host="0.0.0.0", port=port)
+
+
+
+
+
+@app.route("/api/dashboard-data")
+def dashboard_data():
+    """Global leagues + all markets dashboard data"""
+    import json
+    from pathlib import Path
+    data_file = Path("dashboard_global.json")
+    fallback = Path("all_markets_value.json")
+    if data_file.exists():
+        with open(data_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            picks = data.get("picks", [])
+    elif fallback.exists():
+        with open(fallback, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+            picks = raw.get("value_picks", raw if isinstance(raw, list) else [])
+    else:
+        picks = []
+    return jsonify({"picks": picks})

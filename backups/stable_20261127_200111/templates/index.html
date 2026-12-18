@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>GM V15 PRO.2 ? Multi-Market Quantitative &amp; AI Value Workspace</title>
+  <style>
+    :root {
+      --bg: #090e1a;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --surface-3: #0f172a;
+      --border: #2d3b4e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .app-shell { max-width: 1420px; margin: 0 auto; padding: 16px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .badge {
+      background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(16,185,129,0.35);
+      font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; letter-spacing: 0.04em;
+    }
+    .brand h1 { font-size: 19px; font-weight: 700; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      cursor: pointer; min-height: 44px; transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { border-color: var(--blue); }
+    .btn-primary { background: var(--accent); color: #042f1e; border-color: var(--accent); }
+    .btn-amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(245,158,11,0.4); }
+    .btn-sm { min-height: 36px; padding: 6px 11px; font-size: 12px; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--accent); margin-top: 2px; }
+
+    .workspace {
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start;
+    }
+    @media (max-width: 1024px) { .workspace { grid-template-columns: 1fr; } }
+
+    .tabs {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 10px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; min-height: 44px;
+    }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+    .tab-btn[data-tab="perfect"].active {
+      background: var(--amber-soft); color: var(--amber); border-color: rgba(245,158,11,0.45);
+    }
+    .tab-btn[data-tab="ai"].active {
+      background: var(--purple-soft); color: var(--purple); border-color: rgba(167,139,250,0.45);
+    }
+    .tab-btn[data-tab="likely"].active {
+      background: var(--accent-soft); color: var(--accent); border-color: rgba(16,185,129,0.45);
+    }
+
+    .filter-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 9px; font-size: 14px; min-height: 42px; min-width: 210px; flex: 1;
+    }
+    .chip-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; min-height: 36px;
+    }
+    .chip.active { background: var(--blue-soft); color: var(--blue); border-color: rgba(56,189,248,0.4); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 8px; margin-bottom: 12px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; }
+    .pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-purple { background: var(--purple-soft); color: var(--purple); }
+    .pill-blue { background: var(--blue-soft); color: var(--blue); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .num { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+    .ev-pos { color: var(--accent); font-weight: 700; white-space: nowrap; }
+    .league-sub { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+    .pv-tag {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 700;
+      background: var(--amber-soft); color: var(--amber); margin-left: 6px;
+    }
+    .ai-tag {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 700;
+      background: var(--purple-soft); color: var(--purple); margin-left: 6px;
+    }
+    .prob-bar-bg {
+      width: 90px; height: 7px; background: var(--surface-3); border-radius: 999px;
+      overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px;
+    }
+    .prob-bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .empty-state { color: var(--muted); font-size: 13px; padding: 20px 8px; text-align: center; }
+
+    .slip-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; position: sticky; top: 16px;
+    }
+    .slip-leg {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+      padding: 10px; background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: 9px; margin-bottom: 8px;
+    }
+    .slip-remove {
+      background: transparent; border: none; color: var(--muted); font-size: 16px;
+      cursor: pointer; padding: 2px 6px;
+    }
+    .slip-remove:hover { color: var(--danger); }
+    .stake-row { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
+    .stake-input {
+      width: 96px; background: var(--surface-3); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 700; min-height: 40px;
+    }
+    .slip-summary { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; font-size: 13px; }
+    .slip-line { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <span class="badge">GM V15 PRO.2 PRO</span>
+        <div>
+          <h1>Global Multi-Market &amp; AI Value Workspace</h1>
+          <p id="status-line">All Markets Active (1X2, DC, Over/Under, BTTS, AH, Correct Score)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn" id="btn-refresh-api">Refresh Feed</button>
+        <button class="btn btn-amber" id="btn-load-pv">Load Perfect Value</button>
+        <button class="btn btn-primary" id="btn-auto-3fold">Load Top 3-Fold</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Perfect Value</div>
+        <div class="kpi-val" style="color:var(--amber);" id="kpi-pv">-</div>
+        <div class="kpi-sub">EV + CLV confluence</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Today Global Picks</div>
+        <div class="kpi-val" id="kpi-today">-</div>
+        <div class="kpi-sub">All global leagues</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">4-Day Matches</div>
+        <div class="kpi-val" style="color:var(--blue);" id="kpi-4day">-</div>
+        <div class="kpi-sub">Sun 22 - Wed 25 Nov</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Top Landing %</div>
+        <div class="kpi-val ev-pos" id="kpi-likely">-</div>
+        <div class="kpi-sub">Highest model hit rate</div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <main>
+        <nav class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="perfect">Perfect Value</button>
+          <button class="tab-btn" data-tab="todays">Today's Picks</button>
+          <button class="tab-btn" data-tab="matches">Matches (Next 4 Days)</button>
+          <button class="tab-btn" data-tab="ai">AI Picks</button>
+          <button class="tab-btn" data-tab="likely">Likely (Landing %)</button>
+          <button class="tab-btn" data-tab="audit">CLV Audit</button>
+        </nav>
+
+        <!-- GLOBAL MARKET FILTER BAR (APPLIES ACROSS TABS) -->
+        <div class="filter-bar">
+          <input type="text" id="search-box" class="search-input" placeholder="Search team, global league, or market..." />
+        </div>
+        <div class="chip-group" id="market-chips">
+          <button class="chip active" data-market="ALL">All Markets</button>
+          <button class="chip" data-market="1X2">Match Winner (1X2)</button>
+          <button class="chip" data-market="DC">Double Chance &amp; Goals</button>
+          <button class="chip" data-market="OVER">Over / Under Goals</button>
+          <button class="chip" data-market="BTTS">BTTS</button>
+          <button class="chip" data-market="AH">Asian Handicap</button>
+          <button class="chip" data-market="CS">Correct Score</button>
+        </div>
+
+        <!-- TAB 1: PERFECT VALUE -->
+        <section id="panel-perfect" class="panel active">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Perfect Value Alerts (High-Confluence EV + CLV Lock)</span>
+              <span class="pill pill-amber" id="pv-count">Syncing...</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>KO</th>
+                    <th>Fixture &amp; League</th>
+                    <th>Market &amp; Selection</th>
+                    <th>Odds</th>
+                    <th>EV Edge</th>
+                    <th>Landing %</th>
+                    <th>Slip</th>
+                  </tr>
+                </thead>
+                <tbody id="pv-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: TODAY'S PICKS (ALL GLOBAL LEAGUES) -->
+        <section id="panel-todays" class="panel">
+          <div class="chip-group" id="league-chips"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Today's Value Picks ? All Global Leagues</span>
+              <span class="pill" id="todays-count">Syncing...</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>KO</th>
+                    <th>Fixture &amp; Global League</th>
+                    <th>Market &amp; Pick</th>
+                    <th>Odds</th>
+                    <th>EV Edge</th>
+                    <th>CLV</th>
+                    <th>Slip</th>
+                  </tr>
+                </thead>
+                <tbody id="todays-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: MATCHES (NEXT 4 DAYS BY DATE) -->
+        <section id="panel-matches" class="panel">
+          <div class="chip-group" id="date-chips"></div>
+          <div id="matches-by-date-container"></div>
+        </section>
+
+        <!-- TAB 4: AI PICKS -->
+        <section id="panel-ai" class="panel">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">AI-Generated Multi-Market Predictions (Dixon-Coles + Logit + Neural Ensemble)</span>
+              <span class="pill pill-purple" id="ai-count">Syncing...</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date / KO</th>
+                    <th>Fixture &amp; League</th>
+                    <th>AI Selection &amp; Rationale</th>
+                    <th>Odds</th>
+                    <th>AI Conf.</th>
+                    <th>EV</th>
+                    <th>Slip</th>
+                  </tr>
+                </thead>
+                <tbody id="ai-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: LIKELY (MOST PICKED & LANDING %) -->
+        <section id="panel-likely" class="panel">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Most Picked Selections Ranked by Landing Probability %</span>
+              <span class="pill" id="likely-count">Syncing...</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Fixture &amp; League</th>
+                    <th>Most Picked Market</th>
+                    <th>Landing %</th>
+                    <th>Pick Consensus</th>
+                    <th>Odds</th>
+                    <th>Slip</th>
+                  </tr>
+                </thead>
+                <tbody id="likely-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: CLV AUDIT -->
+        <section id="panel-audit" class="panel">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Ensemble Weights &amp; CLV Audit</span>
+              <span class="pill">Live Diagnostics</span>
+            </div>
+            <div id="audit-box" class="empty-state">Loading CLV audit summary...</div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="slip-card">
+        <div class="card-header">
+          <span class="card-title">Active Bet Slip (<span id="slip-count">0</span>)</span>
+          <button class="btn btn-sm" id="btn-clear-slip">Clear</button>
+        </div>
+        <div id="slip-legs-box">
+          <div class="empty-state">Tap "+ Add" on any fixture to build a custom slip.</div>
+        </div>
+        <div class="stake-row">
+          <label for="stake-input" style="font-size:12px;color:#94a3b8;">Stake (GBP):</label>
+          <input type="number" id="stake-input" class="stake-input" value="10" min="1" step="0.5" />
+          <button class="btn btn-sm" id="btn-kelly-2pct">2% Kelly</button>
+        </div>
+        <div class="slip-summary">
+          <div class="slip-line"><span style="color:#94a3b8;">Combined Odds</span><span class="num" id="slip-odds">1.00</span></div>
+          <div class="slip-line"><span style="color:#94a3b8;">Est. Return</span><span class="num ev-pos" id="slip-return">GBP 0.00</span></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn btn-primary" style="flex:1;" id="btn-copy-slip">Copy Slip</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  ﻿<script>
+(function(){
+  var feedData={pv:[],todays:[],matches:[],ai:[],likely:[],acca3:[]};
+  var activeSlip=[],activeMarket="ALL",activeLeague="ALL",activeDate="ALL";
+
+  var tabs=document.querySelectorAll(".tab-btn"),panels=document.querySelectorAll(".panel");
+  for(var i=0;i<tabs.length;i++){
+    tabs[i].addEventListener("click",function(){
+      for(var j=0;j<tabs.length;j++)tabs[j].classList.remove("active");
+      for(var k=0;k<panels.length;k++)panels[k].classList.remove("active");
+      this.classList.add("active");
+      var t=document.getElementById("panel-"+this.getAttribute("data-tab"));
+      if(t)t.classList.add("active");
+    });
+  }
+
+  var mChips=document.querySelectorAll("#market-chips .chip");
+  for(var c=0;c<mChips.length;c++){
+    mChips[c].addEventListener("click",function(){
+      for(var x=0;x<mChips.length;x++)mChips[x].classList.remove("active");
+      this.classList.add("active");
+      activeMarket=this.getAttribute("data-market");
+      renderAll();
+    });
+  }
+
+  document.getElementById("search-box").addEventListener("input",renderAll);
+
+  function pNum(v,f){if(v==null)return f;var n=parseFloat(String(v).replace(/[^0-9.\-+]/g,""));return isNaN(n)?f:n}
+  
+  function evBadge(ev){
+    var n=Number(ev);
+    if(isNaN(n))return "<span class='league-sub'>No EV</span>";
+    if(n>9.0)return "<span class='league-sub' style='color:#f59e0b'>CHECK ODDS (>9% EV)</span>";
+    if(n>=1.0)return "<span class='league-sub' style='color:#10b981'>CORE EDGE</span>";
+    return "<span class='league-sub'>LOW EDGE</span>";
+  }
+
+  function fmtPct(v){var n=Number(v);return isNaN(n)?"-":(n>=0?"+":"")+n.toFixed(1)+"%"}
+  function clsMkt(sel){
+    var s=(sel||"").toLowerCase();
+    if(s.indexOf("1x")>=0||s.indexOf("x2")>=0||s.indexOf("12")>=0||s.indexOf("double")>=0)return "DC";
+    if(s.indexOf("btts")>=0||s.indexOf("both")>=0)return "BTTS";
+    if(s.indexOf("handicap")>=0||s.indexOf("ah")>=0||s.indexOf("-0.5")>=0||s.indexOf("-1.")>=0||s.indexOf("+0.5")>=0)return "AH";
+    if(s.indexOf("cs")>=0||s.indexOf("correct")>=0||s.indexOf("score")>=0)return "CS";
+    if(s.indexOf("over")>=0||s.indexOf("under")>=0||s.indexOf("goals")>=0)return "OVER";
+    return "1X2";
+  }
+
+  function normRow(r,idx,src){
+    var fx=r.f||r.fixture||r.match||"";
+    var sel=r.pk||r.selection||r.pick||"Calibrated Value Pick";
+    var meta=String(r.m||"");
+    var lg=r.lg&&r.lg!=="Global"?r.lg:(meta.indexOf("|")>=0?meta.split("|")[0].trim():(r.league||"Global League"));
+    var rawDate=String(r.fixture_date||r.feed_date||r.date||"");
+    if(!rawDate&&meta.indexOf("2026-")>=0){var dm=meta.match(/2026-\d{2}-\d{2}/);if(dm)rawDate=dm[0]}
+    var ko=String(r.ko||"");
+    if(!ko&&meta.indexOf("T")>=0){var tm=meta.match(/T(\d{2}:\d{2})/);if(tm)ko=tm[1]+" GMT"}
+    else if(ko&&ko.indexOf("GMT")<0&&ko.indexOf(":")>=0){ko=ko+" GMT"}
+    var od=pNum(r.odds||r.soft_odds||r.price,0);
+    var ev=pNum(r.ev||r.edge,0);
+    var prob=pNum(r.p||r.prob||r.landing_pct,od>1?Math.min(92,Math.round((1/od)*100)):60);
+    return {
+      id:src+"_"+idx,
+      dateIso:rawDate,
+      exactDate:r.date_label||rawDate||"2026-11-22",
+      kickoff:ko||"Scheduled",
+      league:lg,
+      fixture:fx,
+      selection:sel,
+      marketCode:clsMkt(sel),
+      odds:od,
+      ev:ev,
+      landingPct:prob,
+      note:r.n||r.rationale||r.o||"Calibrated Dixon-Coles + Logit edge",
+      badge:r.k||r.b||"",evFlag:r.ev_flag||"",novigEv:r.novig_ev
+    };
+  }
+
+  function okFilter(it){
+    if(!it.fixture)return false;
+    var q=(document.getElementById("search-box").value||"").toLowerCase().trim();
+    var hay=(it.fixture+" "+it.league+" "+it.selection+" "+it.exactDate+" "+it.dateIso+" "+it.note).toLowerCase();
+    if(q&&hay.indexOf(q)<0)return false;
+    if(activeMarket!=="ALL"&&it.marketCode!==activeMarket)return false;
+    return true;
+  }
+
+  function dateCell(p){return "<td class='num'><strong>"+p.exactDate+"</strong><span class='league-sub'>"+p.kickoff+"</span></td>"}
+  function addBtn(id){return "<button class='btn btn-sm' data-add-id='"+id+"'>+ Add</button>"}
+
+  function bindAdds(root,pool){
+    var b=root.querySelectorAll("[data-add-id]");
+    for(var i=0;i<b.length;i++){
+      b[i].addEventListener("click",function(){
+        var id=this.getAttribute("data-add-id");
+        for(var j=0;j<pool.length;j++){if(pool[j].id===id){addSlip(pool[j]);break}}
+      });
+    }
+  }
+
+  function renderPerfect(){
+    var list=feedData.pv.filter(okFilter);
+    document.getElementById("pv-count").textContent=list.length+" Real Picks";
+    document.getElementById("kpi-pv").textContent=feedData.pv.length;
+    var tb=document.getElementById("pv-tbody");
+    if(!list.length){tb.innerHTML="<tr><td colspan='7' class='empty-state'>No picks match filter.</td></tr>";return}
+    var h="";
+    for(var i=0;i<list.length;i++){var p=list[i];h+="<tr>"+dateCell(p)+"<td><strong>"+p.fixture+"</strong><span class='pv-tag'>"+(p.badge||"VALUE")+"</span><span class='league-sub'>"+p.league+"</span></td><td><strong>"+p.selection+"</strong><span class='league-sub'>"+p.note+"</span></td><td class='num'>"+(p.odds>0?p.odds.toFixed(2):"-")+"</td><td class='ev-pos'>"+fmtPct(p.ev)+" "+(p.evFlag?"<span class='league-sub'>"+p.evFlag+"</span>":evBadge(p.ev))+"</td><td class='num'>"+p.landingPct.toFixed(0)+"%</td><td>"+addBtn(p.id)+"</td></tr>"}
+    tb.innerHTML=h;bindAdds(tb,feedData.pv);
+  }
+
+  function renderTodays(){
+    var tAll=feedData.todays;
+    document.getElementById("kpi-today").textContent=tAll.length;
+    var lgs=["ALL"];
+    for(var i=0;i<tAll.length;i++){if(tAll[i].league&&lgs.indexOf(tAll[i].league)<0)lgs.push(tAll[i].league)}
+    var lBox=document.getElementById("league-chips"),lh="";
+    for(var l=0;l<lgs.length;l++){lh+="<button class='chip"+(lgs[l]===activeLeague?" active":"")+"' data-league='"+lgs[l]+"'>"+(lgs[l]==="ALL"?"All Leagues ("+tAll.length+")":lgs[l])+"</button>"}
+    lBox.innerHTML=lh;
+    var lb=lBox.querySelectorAll("[data-league]");
+    for(var b=0;b<lb.length;b++){lb[b].addEventListener("click",function(){activeLeague=this.getAttribute("data-league");renderTodays()})}
+    var list=tAll.filter(function(x){return(activeLeague==="ALL"||x.league===activeLeague)&&okFilter(x)});
+    document.getElementById("todays-count").textContent=list.length+" Live Picks";
+    var tb=document.getElementById("todays-tbody");
+    if(!list.length){tb.innerHTML="<tr><td colspan='7' class='empty-state'>No today picks match filter.</td></tr>";return}
+    var h="";
+    for(var j=0;j<list.length;j++){var p=list[j];h+="<tr>"+dateCell(p)+"<td><strong>"+p.fixture+"</strong><span class='league-sub'>"+p.league+"</span></td><td><strong>"+p.selection+"</strong><span class='league-sub'>"+p.note+"</span></td><td class='num'>"+(p.odds>0?p.odds.toFixed(2):"-")+"</td><td class='ev-pos'>"+fmtPct(p.ev)+" "+(p.evFlag?"<span class='league-sub'>"+p.evFlag+"</span>":evBadge(p.ev))+"</td><td class='num'>"+p.landingPct.toFixed(0)+"%</td><td>"+addBtn(p.id)+"</td></tr>"}
+    tb.innerHTML=h;bindAdds(tb,feedData.todays);
+  }
+
+  function renderMatches(){
+    var mAll=feedData.matches;
+    document.getElementById("kpi-4day").textContent=mAll.length;
+    var dateMap={},dateOrder=[];
+    for(var i=0;i<mAll.length;i++){
+      var dKey=mAll[i].dateIso||mAll[i].exactDate||"Upcoming";
+      if(!dateMap[dKey]){dateMap[dKey]={iso:dKey,label:mAll[i].exactDate||dKey,items:[]};dateOrder.push(dKey)}
+      dateMap[dKey].items.push(mAll[i]);
+    }
+    dateOrder.sort();
+    var dBox=document.getElementById("date-chips");
+    var dh="<button class='chip"+(activeDate==="ALL"?" active":"")+"' data-date='ALL'>All Dates ("+mAll.length+")</button>";
+    for(var d=0;d<dateOrder.length;d++){var k=dateOrder[d];dh+="<button class='chip"+(activeDate===k?" active":"")+"' data-date='"+k+"'>"+dateMap[k].label+" ("+dateMap[k].items.length+")</button>"}
+    dBox.innerHTML=dh;
+    var db=dBox.querySelectorAll("[data-date]");
+    for(var b=0;b<db.length;b++){db[b].addEventListener("click",function(){activeDate=this.getAttribute("data-date");renderMatches()})}
+    var box=document.getElementById("matches-by-date-container"),out="";
+    for(var g=0;g<dateOrder.length;g++){
+      var dk=dateOrder[g];if(activeDate!=="ALL"&&activeDate!==dk)continue;
+      var grp=dateMap[dk],dl=grp.items.filter(okFilter);
+      out+="<div class='card'><div class='card-header'><span class='card-title'>"+grp.label+"</span><span class='pill pill-blue'>"+dl.length+" Fixtures</span></div>";
+      if(!dl.length){out+="<div class='empty-state'>No fixtures match filter.</div></div>";continue}
+      out+="<div class='table-wrap'><table><thead><tr><th>Date &amp; KO</th><th>Fixture &amp; League</th><th>Model Prediction</th><th>Odds</th><th>EV</th><th>Prob %</th><th>Slip</th></tr></thead><tbody>";
+      for(var r=0;r<dl.length;r++){var m=dl[r];out+="<tr>"+dateCell(m)+"<td><strong>"+m.fixture+"</strong><span class='league-sub'>"+m.league+"</span></td><td><strong>"+m.selection+"</strong><span class='league-sub'>"+m.note+"</span></td><td class='num'>"+(m.odds>0?m.odds.toFixed(2):"-")+"</td><td class='ev-pos'>"+fmtPct(m.ev)+" "+(m.evFlag?"<span class='league-sub'>"+m.evFlag+"</span>":evBadge(m.ev))+"</td><td class='num'>"+m.landingPct.toFixed(0)+"%</td><td>"+addBtn(m.id)+"</td></tr>"}
+      out+="</tbody></table></div></div>";
+    }
+    box.innerHTML=out;bindAdds(box,mAll);
+  }
+
+  function renderAi(){
+    var list=feedData.ai.filter(okFilter);
+    document.getElementById("ai-count").textContent=list.length+" AI Picks";
+    var tb=document.getElementById("ai-tbody");
+    if(!list.length){tb.innerHTML="<tr><td colspan='7' class='empty-state'>No AI picks match filter.</td></tr>";return}
+    var h="";
+    for(var i=0;i<list.length;i++){var p=list[i];h+="<tr>"+dateCell(p)+"<td><strong>"+p.fixture+"</strong><span class='ai-tag'>AI ENGINE</span><span class='league-sub'>"+p.league+"</span></td><td><strong>"+p.selection+"</strong><span class='league-sub'>"+p.note+"</span></td><td class='num'>"+(p.odds>0?p.odds.toFixed(2):"-")+"</td><td class='num' style='color:var(--purple)'>"+p.landingPct.toFixed(0)+"%</td><td class='ev-pos'>"+fmtPct(p.ev)+" "+(p.evFlag?"<span class='league-sub'>"+p.evFlag+"</span>":evBadge(p.ev))+"</td><td>"+addBtn(p.id)+"</td></tr>"}
+    tb.innerHTML=h;bindAdds(tb,feedData.ai);
+  }
+
+  function renderLikely(){
+    var list=feedData.likely.filter(okFilter);
+    list.sort(function(a,b){return b.landingPct-a.landingPct});
+    document.getElementById("likely-count").textContent=list.length+" Ranked Picks";
+    if(list.length)document.getElementById("kpi-likely").textContent=list[0].landingPct.toFixed(0)+"%";
+    var tb=document.getElementById("likely-tbody");
+    if(!list.length){tb.innerHTML="<tr><td colspan='7' class='empty-state'>No likely picks match filter.</td></tr>";return}
+    var h="";
+    for(var i=0;i<list.length;i++){var p=list[i],w=Math.min(100,Math.max(10,p.landingPct));h+="<tr><td class='num'>#"+(i+1)+"<span class='league-sub'>"+p.exactDate+"</span></td><td><strong>"+p.fixture+"</strong><span class='league-sub'>"+p.league+" ("+p.kickoff+")</span></td><td><strong>"+p.selection+"</strong><span class='league-sub'>"+p.note+"</span></td><td class='num ev-pos'><span class='prob-bar-bg'><span class='prob-bar-fill' style='width:"+w+"%'></span></span>"+p.landingPct.toFixed(0)+"%</td><td class='ev-pos'>"+fmtPct(p.ev)+" "+(p.evFlag?"<span class='league-sub'>"+p.evFlag+"</span>":evBadge(p.ev))+"</td><td class='num'>"+(p.odds>0?p.odds.toFixed(2):"-")+"</td><td>"+addBtn(p.id)+"</td></tr>"}
+    tb.innerHTML=h;bindAdds(tb,feedData.likely);
+  }
+
+  function renderAll(){renderPerfect();renderTodays();renderMatches();renderAi();renderLikely()}
+  function addSlip(it){for(var i=0;i<activeSlip.length;i++){if(activeSlip[i].fixture===it.fixture)return}activeSlip.push(it);renderSlip()}
+
+  function renderSlip(){
+    var box=document.getElementById("slip-legs-box");
+    document.getElementById("slip-count").textContent=activeSlip.length;
+    if(!activeSlip.length){box.innerHTML="<div class='empty-state'>Tap '+ Add' on any fixture to build a custom slip.</div>";document.getElementById("slip-odds").textContent="1.00";document.getElementById("slip-return").textContent="GBP 0.00";return}
+    var comb=1,h="";
+    for(var i=0;i<activeSlip.length;i++){var l=activeSlip[i];if(l.odds>0)comb*=l.odds;h+="<div class='slip-leg'><div><div style='font-size:13px;font-weight:600'>"+l.fixture+"</div><div style='font-size:11px;color:#38bdf8'>"+l.exactDate+" | "+l.kickoff+"</div><div style='font-size:12px;color:#94a3b8'>"+l.selection+" @ "+(l.odds>0?l.odds.toFixed(2):"-")+" ("+l.landingPct.toFixed(0)+"%)</div></div><button class='slip-remove' data-rm='"+i+"'>x</button></div>"}
+    box.innerHTML=h;
+    var st=Number(document.getElementById("stake-input").value)||10;
+    document.getElementById("slip-odds").textContent=comb.toFixed(2);
+    document.getElementById("slip-return").textContent="GBP "+(comb*st).toFixed(2);
+    var rb=box.querySelectorAll("[data-rm]");
+    for(var r=0;r<rb.length;r++){rb[r].addEventListener("click",function(){activeSlip.splice(Number(this.getAttribute("data-rm")),1);renderSlip()})}
+  }
+
+  document.getElementById("stake-input").addEventListener("input",renderSlip);
+  document.getElementById("btn-kelly-2pct").addEventListener("click",function(){document.getElementById("stake-input").value="10";renderSlip()});
+  document.getElementById("btn-clear-slip").addEventListener("click",function(){activeSlip=[];renderSlip()});
+  document.getElementById("btn-load-pv").addEventListener("click",function(){activeSlip=feedData.acca3.length?feedData.acca3.slice():feedData.pv.slice(0,3);renderSlip()});
+  document.getElementById("btn-auto-3fold").addEventListener("click",function(){activeSlip=feedData.todays.slice(0,3);renderSlip()});
+  document.getElementById("btn-copy-slip").addEventListener("click",function(){
+    if(!activeSlip.length)return;
+    var st=Number(document.getElementById("stake-input").value)||10;
+    var ln=["GEM Bet Slip ("+activeSlip.length+"-Fold | Stake: GBP "+st.toFixed(2)+"):"];
+    for(var i=0;i<activeSlip.length;i++)ln.push((i+1)+". ["+activeSlip[i].exactDate+" "+activeSlip[i].kickoff+"] "+activeSlip[i].fixture+" - "+activeSlip[i].selection+" @ "+activeSlip[i].odds.toFixed(2));
+    ln.push("Combined Odds: "+document.getElementById("slip-odds").textContent+" | Est. Return: "+document.getElementById("slip-return").textContent);
+    if(navigator.clipboard)navigator.clipboard.writeText(ln.join("\n"));
+    var b=this;b.textContent="Copied!";setTimeout(function(){b.textContent="Copy Slip"},1500);
+  });
+
+  async function hydrate(){
+    try{
+      var res=await fetch("/api/gem-feed?t="+Date.now());
+      if(!res.ok)throw new Error("HTTP "+res.status);
+      var d=await res.json();
+      feedData.pv=(d.acca10||d.all_picks||[]).map(function(r,i){return normRow(r,i,"pv")});
+      feedData.todays=(d.todaysValue||[]).map(function(r,i){return normRow(r,i,"td")});
+      feedData.matches=(d.matches||[]).map(function(r,i){return normRow(r,i,"mt")});
+      feedData.ai=(d.ai||[]).map(function(r,i){return normRow(r,i,"ai")});
+      feedData.likely=(d.likely||[]).map(function(r,i){return normRow(r,i,"lk")});
+      feedData.acca3=(d.acca3||[]).map(function(r,i){return normRow(r,i,"a3")});
+      activeSlip=feedData.acca3.length?feedData.acca3.slice():feedData.pv.slice(0,3);
+      renderAll();renderSlip();
+      if(d.clv_audit||d.weights){
+        document.getElementById("audit-box").innerHTML="<pre style='text-align:left;white-space:pre-wrap;font-size:12px;color:#cbd5e1'>"+JSON.stringify({feed_date:d.feed_date_display,generated_utc:d.generated_utc,weights:d.weights,clv_audit:d.clv_audit},null,2)+"</pre>";
+      }
+      document.getElementById("status-line").textContent="100% Live Engine Feed ("+(d.feed_date_display||"Verified")+" | "+feedData.matches.length+" Real Fixtures) - Synced "+new Date().toLocaleTimeString();
+    }catch(err){
+      document.getElementById("status-line").textContent="Error loading /api/gem-feed: "+err.message;
+    }
+  }
+  document.getElementById("btn-refresh-api").addEventListener("click",function(){window.location.href="/?v="+Date.now()});
+  hydrate();
+})();
+</script>
+<script src="/static/gem_polish.js?v=15.12.3"></script>
+</body>
+</html>

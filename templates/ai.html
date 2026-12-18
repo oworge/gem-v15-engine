@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEM V15 — AI predictions</title>
+<style>
+  :root{--bg:#0b0f19;--card:#111827;--bd:#1f2937;--tx:#f8fafc;--mu:#94a3b8;--ac:#10b981;--bl:#38bdf8;--rd:#f87171}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,Segoe UI,sans-serif;padding:0 16px 70px}
+  .wrap{max-width:1240px;margin:0 auto}
+  .nav{display:flex;gap:6px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap;position:sticky;top:0;background:var(--bg);z-index:30}
+  .nav a{color:var(--mu);text-decoration:none;font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px}
+  .nav a.active,.nav a:hover{background:#1e293b;color:var(--tx)}
+  .nav a.active{color:var(--ac)}
+  .stamp{margin-left:auto;font-size:12px;color:var(--mu)}
+  h1{font-size:24px;margin:18px 0 6px;letter-spacing:-.02em}
+  .lead{font-size:13px;color:var(--mu);line-height:1.5;max-width:960px;margin:0 0 16px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+  .bench-title{font-size:14px;font-weight:700;margin:0 0 10px;color:#e2e8f0}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+  th{color:var(--mu);font-weight:600;font-size:11.5px;white-space:nowrap}
+  .num{text-align:center;min-width:86px;white-space:nowrap}
+  .pick-pct{font-size:15px;font-weight:800;color:var(--tx);display:block}
+  .pick-pct.top{color:var(--ac)}
+  .was{font-size:10.5px;color:var(--mu);display:block;margin-top:2px}
+  .up{color:var(--ac);font-weight:700}
+  .dn{color:var(--rd);font-weight:700}
+  .dates{display:flex;gap:6px;overflow-x:auto;padding:8px 0 6px}
+  .d-btn{background:var(--card);border:1px solid var(--bd);color:var(--mu);padding:7px 12px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .d-btn.active{background:var(--ac);color:#020617;border-color:var(--ac)}
+  .filters{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0 14px;padding:10px 14px;background:var(--card);border:1px solid var(--bd);border-radius:10px;font-size:12px;color:var(--mu)}
+  .filters select{background:#0b0f19;border:1px solid #334155;color:#f8fafc;border-radius:6px;padding:4px 8px;font-size:12px}
+  .lg-head{font-size:15px;font-weight:800;margin:18px 0 8px;color:#e2e8f0}
+  .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px}
+  .fix-name{font-weight:700;font-size:13.5px;color:var(--tx)}
+  .fix-sub{font-size:11.5px;color:var(--mu);margin-top:3px}
+  .form-note{font-size:11.5px;color:var(--mu);padding:6px 10px 10px;border-bottom:1px solid var(--bd);background:rgba(15,23,42,.45)}
+  .acca-btn{background:#1e293b;color:var(--bl);border:1px solid #334155;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;margin-left:6px}
+  .acca-btn.added{background:var(--ac);color:#020617;border-color:var(--ac)}
+  .foot{font-size:11.5px;color:var(--mu);line-height:1.5;margin-top:18px;padding:12px 14px;background:var(--card);border:1px solid var(--bd);border-radius:10px}
+  .slip-bar{position:fixed;bottom:14px;right:16px;background:#0f172a;border:1px solid var(--ac);border-radius:12px;padding:10px 16px;font-size:13px;font-weight:700;display:none;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:50}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nav">
+    <a href="/matches">Matches</a>
+    <a href="/pro">Today&#39;s picks</a>
+    <a href="/likely">Likely</a>
+    <a href="/ai" class="active">AI predictions</a>
+    <a href="/value">Value</a>
+    <a href="/arbs">Arbs</a>
+    <a href="/accumulator">Accumulator</a>
+    <a href="/bets">Bets</a>
+    <span class="stamp">Odds updated {{ now_str }} UTC</span>
+  </div>
+
+  <h1>AI predictions</h1>
+  <p class="lead">The chances here start from the sharp bookmaker odds and are moved by both teams&#39; records this season, so they differ from the bookies&#39;. For example, a home side that always scores at home and an away side that always scores away push both teams to score up. When we tested this on the last two seasons, form didn&#39;t beat the closing odds for results or goals, so it moves those only a little. Corners and cards have no bookmaker price here and start from the league&#39;s average. These are probabilities, not certainties. The biggest, bold percentage is the pick. Under each one is the original prediction and the change.</p>
+
+  <div class="card">
+    <div class="bench-title">AI against the original predictions, last 7 days</div>
+    <table>
+      <thead><tr><th></th><th>AI</th><th>Original</th></tr></thead>
+      <tbody>
+        <tr><td>Match results</td><td><b>52.2%</b> <span style="color:#94a3b8">93 of 178</span></td><td><b>51.7%</b> <span style="color:#94a3b8">92 of 178</span></td></tr>
+        <tr><td>Both teams to score</td><td><b>50.4%</b> <span style="color:#94a3b8">64 of 127</span></td><td><b>52.0%</b> <span style="color:#94a3b8">66 of 127</span></td></tr>
+        <tr><td>Over / under 2.5 goals</td><td><b>62.2%</b> <span style="color:#94a3b8">79 of 127</span></td><td><b>62.2%</b> <span style="color:#94a3b8">79 of 127</span></td></tr>
+        <tr><td>When they picked differently</td><td><b>60.0%</b> <span style="color:#94a3b8">3 of 5</span></td><td><b>40.0%</b> <span style="color:#94a3b8">2 of 5</span></td></tr>
+      </tbody>
+    </table>
+    <div class="fix-sub" style="margin-top:8px">Both graded on the same 178 finished matches. A few days of results can swing either way.</div>
+  </div>
+
+  <div id="date-strip" class="dates"></div>
+
+  <div class="filters">
+    <span>Confidence above <select id="min-c" onchange="upd()"><option value="40" selected>40%</option><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option></select></span>
+    <span>Confidence below <select id="max-c" onchange="upd()"><option value="75" selected>75%</option><option value="85">85%</option><option value="100">no limit</option></select></span>
+  </div>
+
+  <div id="ai-container"></div>
+
+  <div class="foot">The original is the odds with the margin taken out; for corners and cards, the league&#39;s average. In the Champions League and Europa League, each team&#39;s recent results come from its own league, or its European games if we don&#39;t have its league. With no recent results for either team, the chances are simply the odds. 18+ only.</div>
+</div>
+<div id="slip-bar" class="slip-bar"></div>
+<script>
+const DATES = {{ dates_json|safe }};
+const DATA = {{ data_json|safe }};
+let activeDate = DATES[0].key, minC = 40, maxC = 75, slip = [];
+
+function renderDates(){
+  document.getElementById('date-strip').innerHTML = DATES.map(d =>
+    `<button class="d-btn ${d.key===activeDate?'active':''}" onclick="pickDate('${d.key}')">${d.label}</button>`
+  ).join('');
+}
+function pickDate(k){ activeDate = k; renderDates(); render(); }
+function toggleAcca(fix, btn){
+  const i = slip.indexOf(fix);
+  if(i >= 0){ slip.splice(i,1); btn.classList.remove('added'); btn.textContent='Add to acca'; }
+  else{ slip.push(fix); btn.classList.add('added'); btn.textContent='Added ✓'; }
+  const sb = document.getElementById('slip-bar');
+  sb.style.display = slip.length ? 'block' : 'none';
+  sb.textContent = 'Acca Slip: ' + slip.length + ' leg(s) selected';
+}
+function cell(v, isTop){
+  if(!v) return '<td class="num" style="color:#64748b">&ndash;</td>';
+  const diff = v[0] - v[1];
+  const dStr = diff === 0 ? 'same' : (diff > 0 ? `<span class="up">+${diff}</span>` : `<span class="dn">&minus;${Math.abs(diff)}</span>`);
+  return `<td class="num"><span class="pick-pct ${isTop?'top':''}">${v[0]}%</span><span class="was">was ${v[1]}% &middot; ${dStr}</span></td>`;
+}
+function render(){
+  const list = (DATA[activeDate] || []).filter(m => {
+    const mx = Math.max(m.h[0], m.d[0], m.a[0]);
+    return mx >= minC && mx <= maxC;
+  });
+  const byLg = {}; list.forEach(m => { (byLg[m.league] = byLg[m.league] || []).push(m); });
+  const html = Object.keys(byLg).sort().map(lg => {
+    const rows = byLg[lg].map(m => {
+      const mx = Math.max(m.h[0], m.d[0], m.a[0]);
+      const safeFix = m.fixture.replace(/'/g,'');
+      const added = slip.includes(m.fixture) ? 'added' : '';
+      const btxt = slip.includes(m.fixture) ? 'Added ✓' : 'Add to acca';
+      return `<tr>
+        <td><div class="fix-name">${m.fixture}</div><div class="fix-sub">${m.ko} &middot; Pick: <b>${m.pick}</b> <button class="acca-btn ${added}" onclick="toggleAcca('${safeFix}', this)">${btxt}</button></div></td>
+        ${cell(m.h, m.h[0]===mx)}
+        ${cell(m.d, m.d[0]===mx)}
+        ${cell(m.a, m.a[0]===mx)}
+        ${cell(m.btts, false)}
+        ${cell(m.o25, false)}
+        ${cell(m.cor, false)}
+        ${cell(m.crd, false)}
+      </tr>
+      <tr><td colspan="8" class="form-note">${m.note}</td></tr>`;
+    }).join('');
+    return `<div class="lg-head">${lg}</div><div class="tbl-wrap"><table><thead><tr><th>Match</th><th class="num">Home</th><th class="num">Draw</th><th class="num">Away</th><th class="num">BTTS</th><th class="num">Over 2.5</th><th class="num">Corners 10+</th><th class="num">Cards 4+</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }).join('');
+  document.getElementById('ai-container').innerHTML = html || '<div class="card">No matches match the current confidence filter.</div>';
+}
+function upd(){
+  minC = parseInt(document.getElementById('min-c').value || 40);
+  maxC = parseInt(document.getElementById('max-c').value || 75);
+  render();
+}
+renderDates(); render();
+</script>
+</body>
+</html>

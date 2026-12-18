@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GM V15 PRO Dashboard — 25 Nov 2026</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #090e1a; color: #e5e7eb; padding: 20px; max-width: 1280px; margin-inline: auto; }
+  .top-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .card { background: #11192b; border: 1px solid #22304c; border-radius: 10px; padding: 14px 16px; }
+  .card-title { font-size: 11px; letter-spacing: .06em; color: #9ca3af; }
+  .card-val { font-size: 28px; font-weight: 700; color: #f59e0b; margin: 4px 0 2px; }
+  .card-sub { font-size: 12px; color: #22c55e; }
+  .potd-strip { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #131f38; border: 1px solid #2d436e; border-left: 4px solid #f59e0b; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+  .potd-tag { font-size: 11px; font-weight: 700; color: #fbbf24; text-transform: uppercase; letter-spacing: .05em; }
+  .potd-title { font-size: 15px; font-weight: 700; color: #f9fafb; margin-top: 2px; }
+  .potd-meta { font-size: 12px; color: #9ca3af; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  button { background: #141e33; color: #d1d5db; border: 1px solid #283859; border-radius: 8px; padding: 7px 13px; font-size: 13px; cursor: pointer; }
+  button:hover { border-color: #60a5fa; }
+  button.active { background: #1d2d4d; color: #fbbf24; border-color: #f59e0b; font-weight: 600; }
+  .toolbar { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 720px) { .toolbar { grid-template-columns: 1fr; } }
+  .search-box, select.market-select { background: #11192b; border: 1px solid #22304c; border-radius: 8px; padding: 9px 12px; color: #f9fafb; font-size: 13px; }
+  .panel { background: #11192b; border: 1px solid #22304c; border-radius: 12px; padding: 16px; }
+  .panel-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+  .badge { background: #14532d; color: #86efac; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #1e2b45; text-align: left; font-size: 13px; vertical-align: top; }
+  th { color: #93c5fd; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .muted { color: #9ca3af; font-size: 12px; margin-top: 2px; }
+  .ev { color: #34d399; font-weight: 700; }
+  .pill-tag { display: inline-block; background: #1e293b; color: #93c5fd; padding: 2px 7px; border-radius: 6px; font-size: 11px; margin-right: 6px; }
+  .cs-badge { display: inline-block; background: #451a03; color: #fbbf24; border: 1px solid #b45309; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="top-cards">
+    <div class="card"><div class="card-title">PERFECT VALUE</div><div class="card-val">10</div><div class="card-sub">25 Nov 2026 · EV + CLV</div></div>
+    <div class="card"><div class="card-title">TODAY GLOBAL PICKS</div><div class="card-val" id="c-today">12</div><div class="card-sub">UCL &amp; EFL Championship</div></div>
+    <div class="card"><div class="card-title">4-DAY MATCHES</div><div class="card-val">855</div><div class="card-sub">Active Slate</div></div>
+  </div>
+  <div class="potd-strip" id="potd-strip"></div>
+  <div class="tabs" id="tab-bar"></div>
+  <div class="toolbar">
+    <input class="search-box" id="search" type="text" placeholder="Search team, league, scoreline, or slip...">
+    <select class="market-select" id="market-select">
+      <option value="ALL">All Markets</option>
+      <option value="1X2">Match Winner (1X2)</option>
+      <option value="O/U 2.5">Over / Under 2.5 Goals</option>
+      <option value="BTTS">BTTS</option>
+      <option value="DNB">Draw No Bet (DNB)</option>
+      <option value="DC/O1.5">Double Chance (DC/O1.5)</option>
+      <option value="Correct Score">Correct Score</option>
+    </select>
+    <button type="button" id="reset-btn">Reset</button>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><strong id="panel-title">Perfect Value</strong><span class="badge" id="pick-count">0 Picks</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>KO</th><th>FIXTURE &amp; LEAGUE</th><th>SELECTION</th><th>SCORE</th><th>ODDS</th><th>EV</th><th>LANDING</th><th>SLIP</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+  <script id="gem-data" type="application/json">{{ dashboard_data | tojson }}</script>
+  <script>
+    let parsed = {};
+    try { parsed = JSON.parse(document.getElementById("gem-data").textContent || "{}"); } catch (e) {}
+    const PICKS = Array.isArray(parsed.picks) ? parsed.picks : [];
+    document.getElementById("c-today").textContent = PICKS.length || 12;
+    const POTD = PICKS[0] || {};
+    const TABS = ["Pick of the Day", "Correct Score", "2-Fold", "3-Fold", "4-Fold", "Perfect Value", "Today's Picks", "Likely (Landing %)", "CLV Audit", "Automated Banker Slip"];
+    const state = { tab: "Perfect Value", market: "ALL", q: "" };
+
+    function matchesTab(p, tab, idx) {
+      if (tab === "Pick of the Day") return p.match === POTD.match;
+      if (tab === "Correct Score") return Boolean(p.score || p.cs_pick);
+      if (tab === "2-Fold") return idx < 2;
+      if (tab === "3-Fold") return idx < 3;
+      if (tab === "4-Fold") return idx < 4;
+      if (tab === "Perfect Value") return idx < 10;
+      if (tab === "Likely (Landing %)") return Number(p.landing_pct) >= 74;
+      if (tab === "Automated Banker Slip") return /Banker/i.test(p.slip || "");
+      return true;
+    }
+    function matchesMarket(p, market) {
+      if (state.tab === "Correct Score" || market === "ALL") return true;
+      return (p.market || "").toUpperCase() === market.toUpperCase() || (p.selection || "").toLowerCase().includes(market.toLowerCase());
+    }
+    function render() {
+      if (POTD.match) {
+        document.getElementById("potd-strip").innerHTML = `<div><div class="potd-tag">Pick of the Day · ${POTD.ko} GMT</div><div class="potd-title">${POTD.match} — ${POTD.selection} (@ ${Number(POTD.odds).toFixed(2)})</div><div class="potd-meta">${POTD.reason || ""}</div></div><div class="potd-meta"><strong>+${Number(POTD.ev_pct).toFixed(1)}% EV</strong> · ${POTD.landing_pct}% Landing</div>`;
+      }
+      const tabBar = document.getElementById("tab-bar");
+      tabBar.innerHTML = "";
+      TABS.forEach(t => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = t;
+        if (t === state.tab) b.className = "active";
+        b.onclick = () => { state.tab = t; render(); };
+        tabBar.appendChild(b);
+      });
+      const q = state.q.trim().toLowerCase();
+      const isCs = state.tab === "Correct Score";
+      const rows = PICKS.filter((p, i) => matchesTab(p, state.tab, i) && matchesMarket(p, state.market) && (!q || `${p.match} ${p.league} ${p.market} ${p.selection} ${p.cs_pick} ${p.score} ${p.slip}`.toLowerCase().includes(q)));
+      document.getElementById("panel-title").textContent = `${state.tab} · ${isCs ? "Correct Score Only" : document.getElementById("market-select").selectedOptions[0].text}`;
+      document.getElementById("pick-count").textContent = `${rows.length} Picks`;
+      document.getElementById("rows").innerHTML = rows.length ? rows.map(p => `<tr><td>${p.ko}</td><td><strong>${p.match}</strong><div class="muted">${p.league}</div></td><td><span class="pill-tag">${isCs ? "Correct Score" : p.market}</span><strong>${isCs ? (p.cs_pick || p.score) : p.selection}</strong><div class="muted">${p.reason || ""}</div></td><td><span class="cs-badge">${p.score || "-"}</span></td><td>${Number(isCs ? (p.cs_odds || p.odds) : p.odds).toFixed(2)}</td><td class="ev">+${Number(p.ev_pct).toFixed(1)}%</td><td>${p.landing_pct}%</td><td>${p.slip}</td></tr>`).join("") : `<tr><td colspan="8" class="muted">No picks match this filter.</td></tr>`;
+    }
+    document.getElementById("search").oninput = e => { state.q = e.target.value; render(); };
+    document.getElementById("market-select").onchange = e => { state.market = e.target.value; render(); };
+    document.getElementById("reset-btn").onclick = () => { state.tab = "Perfect Value"; state.market = "ALL"; state.q = ""; document.getElementById("search").value = ""; document.getElementById("market-select").value = "ALL"; render(); };
+    render();
+  </script>
+</body>
+</html>

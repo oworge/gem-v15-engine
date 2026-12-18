@@ -88,7 +88,7 @@ if __name__ == "__main__":
     build_daily_3fold()
 
 
-# === GEM V15-DC-13.4 AUTO-EXPAND ALL MARKETS INTO MAIN FEED ===
+# === GM V15 PRO-DC-13.4 AUTO-EXPAND ALL MARKETS INTO MAIN FEED ===
 def _gem_auto_expand_main_feed():
     import json as _j, pathlib as _pl, re as _re
     from all_markets_engine import build_fixture_markets as _bfm

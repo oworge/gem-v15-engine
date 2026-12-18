@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-07",
+  "updated_utc": "2026-12-07 08:00:38",
+  "engine": "V20.2-global-all-markets",
+  "cards": {
+    "perfect_value": 0,
+    "today_global_picks": 0,
+    "four_day_matches": 23
+  },
+  "slips_summary": {
+    "2_fold": {
+      "legs": [],
+      "odds": 0,
+      "joint_prob": 0,
+      "kelly_pct": 0
+    },
+    "3_fold": {
+      "legs": [],
+      "odds": 0,
+      "joint_prob": 0,
+      "kelly_pct": 0
+    }
+  },
+  "picks": []
+}

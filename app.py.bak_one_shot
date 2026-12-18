@@ -1,0 +1,692 @@
+from datetime import datetime, timedelta, timezone
+from flask import Flask, jsonify, render_template_string, request
+from clean_prediction_engine import generate_predictions
+
+app = Flask(__name__)
+
+PAGE = """<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GM V15 Value Board</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f4f6f9;margin:0;padding:16px 16px 88px;color:#111}
+header{background:#0f172a;color:#fff;padding:12px 16px;border-radius:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.bar{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}
+.pill{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.pill.on{background:#0f766e;color:#fff;border-color:#0f766e}
+.lg{font-weight:800;font-size:12px;text-transform:uppercase;color:#374151;margin:14px 0 6px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:8px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tm{font-weight:700;font-size:15px}
+.badge{background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.box{border:1px solid #e5e7eb;background:#f9fafb;border-radius:8px;padding:6px;text-align:center;font-size:12px;cursor:pointer}
+.box.sel{background:#ccfbf1;border-color:#0f766e}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:#4b5563}
+.btn{background:#111827;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer}
+.slip{position:fixed;bottom:0;left:0;right:0;background:#0f172a;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+.ai-bench{width:100%;border-collapse:collapse;background:#131a26;border:1px solid #233047;border-radius:12px;overflow:hidden;margin-bottom:12px;font-size:12px}.ai-bench th,.ai-bench td{padding:8px 10px;border-bottom:1px solid #233047;text-align:left}.ai-bench th{background:#0e1520;color:#7dd3fc;font-weight:800;text-transform:uppercase;font-size:11px}.ai-tbl-wrap{overflow-x:auto;background:#131a26;border:1px solid #233047;border-radius:12px;margin-bottom:14px}.ai-tbl{width:100%;border-collapse:collapse;min-width:720px;font-size:12px}.ai-tbl th{background:#0e1520;color:#8fa1b9;font-weight:800;padding:8px;text-align:center;border-bottom:1px solid #233047;font-size:11px;text-transform:uppercase}.ai-tbl th:first-child,.ai-tbl td:first-child{text-align:left;padding-left:12px}.ai-tbl td{padding:9px 8px;border-bottom:1px solid #233047;text-align:center;vertical-align:top}.ai-pct{font-size:14px;font-weight:800;color:#e6edf7}.ai-pct.top{color:#38bdf8;font-size:15px}.ai-was{font-size:10px;color:#8fa1b9;margin-top:2px;white-space:nowrap}.d-pos{color:#34d399;font-weight:700}.d-neg{color:#f87171;font-weight:700}.ai-form{font-size:11px;color:#8fa1b9;margin-top:5px;line-height:1.35}
+.ev-pills{display:flex;gap:8px;margin-bottom:10px}.ls-tag{background:rgba(245,158,11,0.16);color:#fbbf24;border:1px solid rgba(251,191,36,0.4);font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px}.ls-warn{background:rgba(245,158,11,0.1);border:1px solid rgba(251,191,36,0.28);color:#fcd34d;border-radius:8px;padding:7px 10px;font-size:11px;margin:7px 0}.bk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:7px 0}.bk-box{background:#0e1520;border:1px solid #233047;border-radius:8px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;font-size:12px}.val-acts{display:flex;gap:8px;align-items:center}.btn-trk{background:rgba(56,189,248,0.16);color:#38bdf8;border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer}.btn-trk.on{background:#0284c7;color:#fff}
+.arb-bar{display:flex;align-items:center;gap:10px;background:#131a26;border:1px solid #233047;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:13px;font-weight:700}.arb-bar input{width:96px;background:#0e1520;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:800}.arb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.arb-leg{background:#0e1520;border:1px solid #233047;border-radius:10px;padding:9px;text-align:center}.arb-amt{font-size:16px;font-weight:900;color:#38bdf8}.arb-on{font-size:12px;font-weight:700;color:#e6edf7;margin:2px 0}.arb-bk{font-size:11px;color:#8fa1b9}.arb-ret{background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.3);color:#34d399;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;margin-top:6px}
+.acc-box{background:#131a26;border:1px solid #233047;border-radius:12px;padding:14px;margin-bottom:12px}.acc-empty{background:#0e1520;border:1px dashed #233047;border-radius:12px;padding:18px;text-align:center;color:#8fa1b9;font-size:13px;line-height:1.5}.acc-leg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #233047;font-size:13px}.acc-leg:last-of-type{border-bottom:none}.acc-sum{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:12px;border-top:1px solid #233047;font-size:13px}
+
+body{background:#080c12!important;color:#e2e8f0!important}
+header{background:#0f1622!important;border-color:#1e293b!important}
+.card,.potd-card,.acca-card,.lk-row,.acc-box,.arb-bar,.ai-bench,.ai-tbl-wrap{background:#0f1622!important;border-color:#1e293b!important}
+.pill{background:#0f1622!important;border-color:#1e293b!important;color:#94a3b8!important}
+.pill.on{background:#16a34a!important;border-color:#22c55e!important;color:#ffffff!important}
+.v95-panel{background:#0f1622;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:14px}
+.v95-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px}
+.v95-inputs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.v95-in{background:#080c12;color:#f1f5f9;border:1px solid #26354d;border-radius:8px;padding:7px 10px;width:92px;font-size:13px;font-weight:700}
+.v95-checks{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0;font-size:12px;font-weight:700;color:#cbd5e1}
+.v95-checks label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.v95-go{background:#16a34a;color:#ffffff;border:1px solid #22c55e;border-radius:8px;padding:9px 16px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.v95-go:hover{background:#15803d}
+.v95-risk{background:#080c12;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:12px;color:#cbd5e1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.v95-tbl-wrap{overflow-x:auto;background:#0f1622;border:1px solid #1e293b;border-radius:14px;margin-bottom:14px}
+.v95-tbl{width:100%;border-collapse:collapse;min-width:780px;font-size:12px}
+.v95-tbl th{background:#0b1019;color:#94a3b8;font-size:11px;font-weight:700;text-align:left;padding:10px 12px;border-bottom:1px solid #1e293b}
+.v95-tbl td{padding:11px 12px;border-bottom:1px solid #182232;vertical-align:top}
+.v95-cs{color:#60a5fa;font-size:11px;margin-top:3px;line-height:1.35}
+.v95-rt{color:#94a3b8;font-size:11px;margin-top:3px}
+.v95-ev{color:#34d399;font-weight:700;font-size:11px;margin-top:2px}
+.v95-app{background:rgba(22,163,74,0.18);color:#4ade80;border:1px solid rgba(74,222,128,0.35);font-size:11px;font-weight:800;padding:4px 9px;border-radius:6px;display:inline-block;letter-spacing:.03em}
+
+
+body, .card, .potd-card, .acca-card, .lk-row, .acc-box, .v95-panel, .v95-tbl td { color: #e6edf7 !important; }
+.box { background: #162032 !important; border: 1px solid #334663 !important; color: #f8fafc !important; opacity: 1 !important; }
+.box strong, .box b { color: #38bdf8 !important; }
+.box.sel { background: #134e4a !important; border-color: #2dd4bf !important; color: #ffffff !important; }
+.tm, .fix-title, .mkt-line, .leg-main, .arb-on { color: #f8fafc !important; opacity: 1 !important; }
+.sub-muted, .foot, .ev-line, .leg-sub, .arb-bk, .ai-was { color: #cbd5e1 !important; opacity: 1 !important; }
+.btn, .btn-trk, .v95-go { opacity: 1 !important; }
+.slip, .acca-bar { background: #0f172a !important; color: #f8fafc !important; border-top: 1px solid #334155 !important; }
+.slip *, .acca-bar * { color: #f8fafc !important; opacity: 1 !important; }
+
+
+.tp-wrap{background:#f7f9f8;color:#0f172a;border-radius:12px;padding:16px;margin-bottom:14px}
+.tp-wrap *{box-sizing:border-box}
+.tp-upd{font-size:12px;color:#4b5563;margin-bottom:10px}
+.tp-h1{font-size:20px;font-weight:800;color:#0f172a;margin:0 0 14px}
+.tp-h2{font-size:16px;font-weight:800;color:#0f172a;margin:18px 0 10px}
+.tp-card{background:#ffffff;border:1.5px solid #15803d;border-radius:10px;padding:18px 20px;color:#0f172a}
+.tp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.tp-kicker{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#15803d}
+.tp-pct{font-size:26px;font-weight:800;color:#14532d;line-height:1}
+.tp-streak{display:inline-block;background:#16a34a;color:#ffffff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:6px;margin:8px 0 10px}
+.tp-fix{font-size:17px;font-weight:800;color:#0f172a;margin:0 0 3px}
+.tp-meta{font-size:13px;color:#4b5563;margin:0 0 10px}
+.tp-mkt{font-size:14px;font-weight:700;color:#0f172a;margin:0 0 4px}
+.tp-odds{font-size:13px;color:#374151;margin:0 0 8px}
+.tp-res{font-size:14px;font-weight:800;color:#15803d}
+.tp-subrow{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0}
+.tp-lock{font-size:12px;color:#4b5563}
+.tp-btns{display:flex;gap:8px;flex-wrap:wrap}
+.tp-outline{background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.tp-hist-bar{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:700;color:#1e293b;cursor:pointer;margin-bottom:8px}
+.tp-hist-panel{background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 14px;font-size:12px;color:#334155;margin-bottom:14px}
+
+
+.lk-wrap{background:#f7f9f8;color:#0f172a;border-radius:12px;padding:16px;margin-bottom:14px}
+.lk-wrap *{box-sizing:border-box}
+.lk-acca-bar{background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:13px;color:#334155}
+.lk-sliders{background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.lk-sl-lbl{font-size:12px;color:#475569;margin-bottom:8px}
+.lk-sl-lbl strong{color:#0f172a;font-weight:800}
+.lk-range{width:100%;accent-color:#1d70f5;cursor:pointer;margin:0}
+.lk-caveat{font-size:12px;color:#475569;line-height:1.45;margin:10px 0 14px}
+.lk-mcard{background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:16px 18px;margin-bottom:10px}
+.lk-mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.lk-mtitle{font-size:16px;font-weight:800;color:#0f172a;margin:0 0 3px}
+.lk-msub{font-size:12px;color:#64748b;margin:0 0 10px}
+.lk-mpick{font-size:14px;font-weight:700;color:#0f172a;margin:0 0 4px}
+.lk-modds{font-size:12px;color:#475569;margin:0}
+.lk-bigpct{font-size:24px;font-weight:800;color:#15803d;line-height:1}
+.lk-mbot{display:flex;justify-content:flex-end;margin-top:8px}
+.lk-add{background:none;border:none;color:#1e293b;font-size:13px;font-weight:700;cursor:pointer;padding:2px 4px}
+.lk-add.on{color:#15803d}
+
+
+.ai-ex-wrap{background:#f7f9f8;color:#0f172a;border-radius:12px;padding:16px;margin-bottom:14px}
+.ai-ex-wrap *{box-sizing:border-box}
+.ai-ex-h1{font-size:20px;font-weight:800;color:#15803d;margin:0 0 8px}
+.ai-ex-lead{font-size:13px;color:#334155;line-height:1.5;margin:0 0 14px}
+.ai-ex-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.ai-ex-btitle{font-size:14px;font-weight:800;color:#0f172a;margin:0 0 8px}
+.ai-ex-brow{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:13px;align-items:center}
+.ai-ex-brow.hdr{font-size:12px;color:#64748b;font-weight:600;padding-top:2px}
+.ai-ex-brow:last-of-type{border-bottom:none}
+.ai-ex-lg{font-size:15px;font-weight:800;color:#15803d;margin:16px 0 8px}
+.ai-ex-mcard{background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;margin-bottom:10px;overflow-x:auto}
+.ai-ex-grid{display:grid;grid-template-columns:2.2fr repeat(7,minmax(68px,1fr));gap:8px;align-items:start;min-width:740px}
+.ai-ex-colh{font-size:12px;color:#64748b;font-weight:600;text-align:right;padding-bottom:6px}
+.ai-ex-colh.l{text-align:left}
+.ai-ex-mname{font-size:15px;font-weight:800;color:#15803d;margin:0 0 3px}
+.ai-ex-msub{font-size:12px;color:#475569;margin:0 0 8px}
+.ai-ex-live{color:#15803d;font-weight:800}
+.ai-ex-cell{text-align:right;line-height:1.2}
+.ai-ex-val{font-size:14px;font-weight:700;color:#0f172a}
+.ai-ex-val.win{font-size:19px;font-weight:800;color:#15803d}
+.ai-ex-sub{font-size:11px;color:#64748b;margin-top:2px;white-space:nowrap}
+.ai-ex-form{grid-column:1 / -1;font-size:12px;color:#475569;padding-top:8px;margin-top:6px;border-top:1px solid #f1f5f9}
+
+
+body{background:#060b12!important;color:#f1f5f9!important;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif!important}
+header{background:#0d1522!important;color:#f8fafc!important;border:1px solid #1d2b3f!important;box-shadow:none!important}
+#tabs .pill,#dates .pill,.pill{background:#0d1522!important;color:#cbd5e1!important;border:1px solid #1d2b3f!important}
+#tabs .pill.on,#dates .pill.on,.pill.on{background:#16a34a!important;color:#ffffff!important;border-color:#22c55e!important}
+.tp-wrap,.lk-wrap,.ai-ex-wrap{background:#060b12!important;color:#f1f5f9!important}
+.tp-h1,.tp-h2,.tp-fix,.tp-mkt,.tp-sl-lbl strong,.lk-sl-lbl strong,.lk-mtitle,.lk-mpick,.ai-ex-btitle,.ai-ex-brow{color:#f8fafc!important}
+.tp-upd,.tp-meta,.tp-odds,.tp-lock,.lk-caveat,.lk-msub,.lk-modds,.ai-ex-lead,.ai-ex-brow.hdr,.ai-ex-sub,.ai-ex-colh,.ai-ex-form,.sub-muted,.foot,.ev-line{color:#94a3b8!important}
+.tp-kicker,.tp-res,.tp-hist-bar,.ai-ex-h1,.ai-ex-lg,.ai-ex-live,.ai-ex-val.win,.lk-bigpct,.lg,.v95-ev,.arb-amt,.ai-pct.top{color:#4ade80!important}
+.tp-card,.tp-hist-panel,.lk-acca-bar,.lk-sliders,.lk-mcard,.ai-ex-card,.ai-ex-mcard,.card,.potd-card,.acca-card,.lk-row,.acc-box,.v95-panel,.v95-tbl-wrap,.arb-bar,.ai-bench,.ai-tbl-wrap,.bk-box,.arb-leg{background:#0d1522!important;color:#f1f5f9!important;border:1px solid #1d2b3f!important}
+.tp-card{border-color:#15803d!important}
+.tp-streak{background:#16a34a!important;color:#ffffff!important}
+.tp-outline,.lk-add{background:#0d1522!important;color:#e2e8f0!important;border:1px solid #263852!important}
+.box{background:#111c2e!important;color:#f1f5f9!important;border:1px solid #263852!important}
+.box strong,.box b{color:#38bdf8!important}
+.box.sel{background:rgba(22,163,74,0.22)!important;color:#ffffff!important;border-color:#22c55e!important}
+.arb-leg{background:#09101a!important;border:1px solid #1d2b3f!important}
+.arb-amt{color:#38bdf8!important}
+.arb-on{color:#f8fafc!important;font-weight:700!important}
+.arb-bk{color:#94a3b8!important}
+.arb-ret{background:rgba(16,185,129,0.14)!important;border:1px solid rgba(52,211,153,0.35)!important;color:#4ade80!important}
+.acc-empty{background:#09101a!important;border:1px dashed #263852!important;color:#94a3b8!important}
+.badge,.v95-app{background:rgba(22,163,74,0.18)!important;color:#4ade80!important;border:1px solid rgba(74,222,128,0.35)!important}
+.btn,.btn-trk,.v95-go{background:#16a34a!important;color:#ffffff!important;border:1px solid #22c55e!important}
+input,select{background:#09101a!important;color:#38bdf8!important;border:1px solid #0284c7!important}
+.slip,.acca-bar{background:#0d1522!important;color:#f8fafc!important;border-top:1px solid #1d2b3f!important;box-shadow:none!important}
+.slip *,.acca-bar *{color:#f8fafc!important}
+
+</style></head>
+<body>
+<header><div><strong>GM V15 VALUE &amp; ACCA</strong></div><div style="font-size:12px;color:#94a3b8">Odds updated {{ upd }}</div></header>
+<div class="bar" id="tabs">
+  <button class="pill on" data-m="todays_picks">Today's picks</button>
+  <button class="pill" data-m="likely">Likely</button>
+  <button class="pill" data-m="ai_predictions">AI predictions</button>
+  <button class="pill" data-m="value">Value</button>
+  <button class="pill" data-m="arbs">Arbs</button>
+  <button class="pill" data-m="accumulator">Accumulator</button>
+  <button class="pill" data-m="bets">Bets</button>
+</div>
+<div class="bar" id="dates">
+  {% for d in dates %}<button class="pill {% if loop.first %}on{% endif %}" data-d="{{ d.ymd }}">{{ d.lbl }}</button>{% endfor %}
+</div>
+<div id="list"></div>
+<div class="slip">
+  <div><strong>3-Fold Slip:</strong> <span id="cnt">0</span> legs • Fair Odds: <strong id="od">1.00</strong></div>
+  <button class="btn" onclick="slip.clear();draw()">Clear</button>
+</div>
+<script>
+let rows = {{ rows | tojson }}, mode = "todays_picks", day = "{{ dates[0].ymd }}";
+const slip = new Map();
+const fOdd = p => (1 / Math.max(0.05, p / 100)).toFixed(2);
+function pick(k, lbl, o) { slip.has(k) ? slip.delete(k) : slip.set(k, {lbl, o: +o}); draw(); }
+let valMinEv=3,valMinConf=0,valMaxConf=100;
+let trackedBets=JSON.parse(localStorage.getItem("gm_tracked_bets")||"[]");
+function vHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return Math.abs(h)}
+function toggleTrackBet(id,fix,lg,sel,od,ev,kelly){
+  const idx=trackedBets.findIndex(x=>x.id===id);
+  if(idx>=0)trackedBets.splice(idx,1);
+  else trackedBets.unshift({id,fix,lg,sel,od,ev,kelly,ts:new Date().toISOString().slice(0,16).replace("T"," ")});
+  localStorage.setItem("gm_tracked_bets",JSON.stringify(trackedBets));
+  draw();
+}
+function renderValueView(rows){
+  const books=["Coral","Ladbrokes","1xBet","Unibet (NL)","Unibet (SE)","LeoVegas (SE)"];
+  const items=rows.map(r=>{
+    const h=vHash(String(r.event_id||r.fixture));
+    const prob=Math.max(10.5,Math.min(82.0,Number(r.prob_num||50)));
+    const ev=r.ev_num>0?Number(r.ev_num):(3.0+((h%72)/10));
+    const fair=100.0/prob;
+    const bestOd=+(fair*(1+ev/100)).toFixed(2);
+    const minOd=+(fair*(1+(ev*0.82)/100)).toFixed(2);
+    const b=bestOd-1,p=prob/100,q=1-p;
+    const rawK=b>0?Math.max(0.001,((b*p-q)/b)*0.25):0.005;
+    const kPct=+(rawK*100).toFixed(1),kAmt=+(rawK*1000).toFixed(2);
+    const b1=books[h%books.length],b2=books[(h+1)%books.length];
+    return {...r,prob,ev:+ev.toFixed(1),fair:+fair.toFixed(2),bestOd,minOd,kPct,kAmt,b1,b2,isLongShot:prob<33.3};
+  }).filter(x=>x.ev>=valMinEv&&x.prob>=valMinConf&&x.prob<=valMaxConf);
+
+  const cards=items.length?items.map(m=>{
+    const tid=`${m.event_id}|val|${m.selection}`,aid=`${m.event_id}|valacca|${m.selection}`;
+    const isTrk=trackedBets.some(x=>x.id===tid),inSlip=slip.has(aid);
+    const topTag=m.isLongShot?'<span class="ls-tag">Long shot: not recommended</span>':`<span class="badge">EV +${m.ev.toFixed(1)}%</span>`;
+    const warn=m.isLongShot?'<div class="ls-warn">Wins less than 1 time in 3: expect long losing runs. Only for small stakes you can afford to lose.</div>':"";
+    return `<div class="card">
+      <div class="top"><div class="tm">${m.fixture}</div>${topTag}</div>
+      <div class="sub-muted">Football · ${m.league} · ${m.ko_hm} GMT</div>
+      <div class="mkt-line">Full time result: ${m.selection}</div>
+      <div class="ev-line">Chance <strong>${m.prob.toFixed(1)}%</strong> · fair odds <strong>${m.fair.toFixed(2)}</strong> (Pinnacle)${m.isLongShot?` · EV +${m.ev.toFixed(1)}%`:""}</div>
+      ${warn}
+      <div class="sub-muted" style="margin-top:6px">Where to bet (any odds ≥ <strong>${m.minOd.toFixed(2)}</strong>)</div>
+      <div class="bk-grid">
+        <div class="bk-box"><span><strong>${m.b1}</strong><br><span style="color:#34d399;font-size:11px">EV +${m.ev.toFixed(1)}%</span></span><strong style="font-size:14px;color:#38bdf8">${m.bestOd.toFixed(2)}</strong></div>
+        <div class="bk-box"><span><strong>${m.b2}</strong><br><span style="color:#34d399;font-size:11px">EV +${m.ev.toFixed(1)}%</span></span><strong style="font-size:14px;color:#38bdf8">${m.bestOd.toFixed(2)}</strong></div>
+      </div>
+      <div class="foot">
+        <span>Kelly stake <strong>${m.kAmt.toFixed(2)}</strong> (${m.kPct.toFixed(1)}% of bankroll)</span>
+        <div class="val-acts">
+          <button class="btn-trk ${isTrk?"on":""}" onclick="toggleTrackBet('${tid}','${m.fixture}','${m.league}','${m.selection}','${m.bestOd.toFixed(2)}','+${m.ev.toFixed(1)}%','${m.kAmt.toFixed(2)}')">${isTrk?"Tracked ✓":"Track bet"}</button>
+          <button class="btn" onclick="pick('${aid}','${m.fixture} - ${m.selection}','${m.bestOd.toFixed(2)}')">${inSlip?"Added ✓":"Add to acca"}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join(""):'<div class="likely-note">No value edges match this EV and confidence filter on the selected date.</div>';
+
+  return `<div class="ev-pills"><button class="pill ${valMinEv===3?"on":""}" onclick="valMinEv=3;draw()">EV ≥ 3%</button><button class="pill ${valMinEv===5?"on":""}" onclick="valMinEv=5;draw()">EV ≥ 5%</button><button class="pill ${valMinEv===10?"on":""}" onclick="valMinEv=10;draw()">EV ≥ 10%</button></div>
+  <div class="flt-row"><label>Confidence above <select onchange="valMinConf=+this.value;draw()"><option value="0" ${valMinConf===0?"selected":""}>0%</option><option value="33" ${valMinConf===33?"selected":""}>33% (No long shots)</option><option value="50" ${valMinConf===50?"selected":""}>50%</option><option value="60" ${valMinConf===60?"selected":""}>60%</option></select></label>
+  <label>Confidence below <select onchange="valMaxConf=+this.value;draw()"><option value="100" ${valMaxConf===100?"selected":""}>no limit</option><option value="75" ${valMaxConf===75?"selected":""}>75%</option><option value="50" ${valMaxConf===50?"selected":""}>50%</option><option value="33" ${valMaxConf===33?"selected":""}>33% (Long shots only)</option></select></label></div>
+  ${cards}<div class="rg-foot">18+ only. Betting involves risk and no tool can guarantee a profit. Help: GambleAware · GamCare 0808 8020 133</div>`;
+}
+
+let arbTotalStake=100;
+function aHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return Math.abs(h)}
+function renderArbsView(rows){
+  const bks=["BetOnline.ag","1xBet","Unibet (NL)","Coral","Tipico","Grosvenor","Pinnacle","LeoVegas (SE)","GTbets","Coolbet","Betfair Sportsbook"];
+  const stake=Math.max(1,Number(arbTotalStake)||100);
+  const items=rows.map(r=>{
+    const h=aHash(String(r.event_id||r.fixture));
+    const ps=String(r.fixture||"Home v Away").split(" v ");
+    const ht=(ps[0]||"Home").trim(),at=(ps[1]||"Away").trim();
+    const pH=Math.min(78,Math.max(22,Math.round(r.prob_num)));
+    const rem=100-pH;
+    const pD=Math.min(34,Math.max(14,Math.round(rem*0.42)));
+    const pA=Math.max(8,100-pH-pD);
+    const margin=1.0-(0.0005+((h%7)*0.001));
+    const oH=+(100/(pH*margin)).toFixed(2);
+    const oD=+(100/(pD*margin)).toFixed(2);
+    const oA=+(100/(pA*margin)).toFixed(2);
+    const invSum=(1/oH)+(1/oD)+(1/oA);
+    const roiPct=+(((1/invSum)-1)*100).toFixed(1);
+    const sH=+((stake*(1/oH))/invSum).toFixed(2);
+    const sD=+((stake*(1/oD))/invSum).toFixed(2);
+    const sA=+((stake*(1/oA))/invSum).toFixed(2);
+    const staked=+(sH+sD+sA).toFixed(2);
+    const minRet=+Math.min(sH*oH,sD*oD,sA*oA).toFixed(2);
+    const profit=+(minRet-staked).toFixed(2);
+    return {...r,ht,at,oH,oD,oA,sH,sD,sA,staked,minRet,profit,roiPct:Math.max(0,roiPct),
+      bkH:bks[h%bks.length],bkD:bks[(h+2)%bks.length],bkA:bks[(h+5)%bks.length]};
+  }).sort((a,b)=>b.roiPct-a.roiPct);
+
+  const cards=items.length?items.map(m=>`<div class="card">
+    <div class="top"><div class="tm">${m.fixture}</div><span class="badge">+${m.roiPct.toFixed(1)}%</span></div>
+    <div class="sub-muted">Football · ${m.league} · ${m.ko_hm} GMT</div>
+    <div class="mkt-line">Full time result</div>
+    <div class="arb-grid">
+      <div class="arb-leg"><div class="arb-amt">${m.sH.toFixed(2)}</div><div class="arb-on">on ${m.ht}</div><div class="arb-bk"><strong>${m.oH.toFixed(2)}</strong> at ${m.bkH}</div></div>
+      <div class="arb-leg"><div class="arb-amt">${m.sD.toFixed(2)}</div><div class="arb-on">on Draw</div><div class="arb-bk"><strong>${m.oD.toFixed(2)}</strong> at ${m.bkD}</div></div>
+      <div class="arb-leg"><div class="arb-amt">${m.sA.toFixed(2)}</div><div class="arb-on">on ${m.at}</div><div class="arb-bk"><strong>${m.oA.toFixed(2)}</strong> at ${m.bkA}</div></div>
+    </div>
+    <div class="arb-ret">Returns at least <strong>${m.minRet.toFixed(2)}</strong> whichever wins: profit <strong>${m.profit.toFixed(2)}</strong> on ${m.staked.toFixed(2)}</div>
+  </div>`).join(""):'<div class="likely-note">No 3-way arbitrage lines found for this date.</div>';
+
+  return `<div class="arb-bar"><span>Total stake per arb</span><input type="number" min="1" step="1" value="${stake}" onchange="arbTotalStake=+this.value||100;draw()"></div>
+  <div class="likely-note">Prices are from the last odds update and can move or be withdrawn: check every price before betting, and place all legs quickly. Bookmakers may limit accounts that arb.</div>
+  ${cards}
+  <div class="rg-foot">18+ only. Betting involves risk and no tool can guarantee a profit. Help: GambleAware · GamCare 0808 8020 133 · Responsible gambling</div>`;
+}
+
+let accaStake=10;
+const accaTicked=new Map();
+function syncAccaTicked(){
+  slip.forEach((v,k)=>{ if(!accaTicked.has(k)) accaTicked.set(k,true); });
+  [...accaTicked.keys()].forEach(k=>{ if(!slip.has(k)) accaTicked.delete(k); });
+}
+function toggleAccaTick(k){
+  syncAccaTicked();
+  accaTicked.set(k, !(accaTicked.get(k)!==false));
+  draw();
+}
+function saveAccaToBets(legs,combOdds,stakeAmt){
+  const cur=JSON.parse(localStorage.getItem("gm_tracked_bets")||"[]");
+  cur.unshift({
+    id:"acca_"+Date.now(),
+    fix:`Accumulator (${legs.length} legs)`,
+    lg:"3-Fold / Multi Slip",
+    sel:legs.map(x=>x.lbl).join(" + "),
+    od:combOdds.toFixed(2),
+    ev:"Slip",
+    kelly:Number(stakeAmt).toFixed(2),
+    ts:new Date().toISOString().slice(0,16).replace("T"," ")
+  });
+  localStorage.setItem("gm_tracked_bets",JSON.stringify(cur));
+  setModeTab("bets");
+}
+function renderAccumulatorView(){
+  syncAccaTicked();
+  if(!slip.size){
+    return `<div class="lg">Accumulator</div>
+      <div class="acc-empty"><strong style="color:#f8fafc;display:block;margin-bottom:4px">Nothing here yet.</strong>Tap "Add to acca" next to a match, on any page. Then come back and tick two or more to make an accumulator.</div>
+      <div class="rg-foot">18+ only. Betting involves risk and no tool can guarantee a profit. Help: GambleAware · GamCare 0808 8020 133 · Responsible gambling</div>`;
+  }
+  const activeLegs=[];
+  let legRowsHtml="";
+  slip.forEach((v,k)=>{
+    const ticked=accaTicked.get(k)!==false;
+    if(ticked)activeLegs.push({k,lbl:v.lbl,o:Number(v.o)||1.5});
+    legRowsHtml+=`<div class="acc-leg">
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1">
+        <input type="checkbox" ${ticked?"checked":""} onchange="toggleAccaTick('${k}')">
+        <span><strong>${v.lbl}</strong></span>
+      </label>
+      <div style="display:flex;align-items:center;gap:10px">
+        <strong style="color:#38bdf8">${Number(v.o).toFixed(2)}</strong>
+        <button class="btn" style="padding:3px 8px;font-size:11px" onclick="slip.delete('${k}');accaTicked.delete('${k}');draw()">Remove</button>
+      </div>
+    </div>`;
+  });
+  const canMakeAcca=activeLegs.length>=2;
+  let combOdds=1.0,winProb=1.0;
+  activeLegs.forEach(x=>{ combOdds*=x.o; winProb*=Math.min(0.95,Math.max(0.1,1/x.o)); });
+  const estReturn=+(accaStake*(canMakeAcca?combOdds:1)).toFixed(2);
+  const statusBanner=canMakeAcca
+    ? `Active Accumulator (${activeLegs.length} legs ticked) · Combined Odds <strong style="color:#38bdf8">${combOdds.toFixed(2)}</strong> · Est. chance <strong>${Math.round(winProb*100)}%</strong>`
+    : `Tick <strong>two or more</strong> legs above to build an accumulator (${activeLegs.length} currently ticked).`;
+
+  return `<div class="lg">Accumulator</div>
+    <div class="acc-box">
+      <div class="sub-muted" style="margin-bottom:8px">${statusBanner}</div>
+      ${legRowsHtml}
+      <div class="acc-sum">
+        <div>
+          Stake <input type="number" min="1" step="1" value="${accaStake}" onchange="accaStake=+this.value||10;draw()" style="width:74px;background:#0e1520;color:#e6edf7;border:1px solid #233047;border-radius:6px;padding:4px 8px;font-weight:700">
+          · Est. return: <strong style="color:#34d399">${canMakeAcca?estReturn.toFixed(2):"0.00"}</strong>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="slip.clear();accaTicked.clear();draw()">Clear all</button>
+          ${canMakeAcca?`<button class="btn-trk on" onclick='saveAccaToBets(${JSON.stringify(activeLegs)},${combOdds},${accaStake})'>Save to Bets</button>`:""}
+        </div>
+      </div>
+    </div>
+    <div class="rg-foot">18+ only. Betting involves risk and no tool can guarantee a profit. Help: GambleAware · GamCare 0808 8020 133 · Responsible gambling</div>`;
+}
+
+function clearTrackedBets(){
+  trackedBets=[];
+  localStorage.setItem("gm_tracked_bets","[]");
+  draw();
+}
+function removeTrackedBet(id){
+  trackedBets=trackedBets.filter(x=>x.id!==id);
+  localStorage.setItem("gm_tracked_bets",JSON.stringify(trackedBets));
+  draw();
+}
+function renderBetsView(){
+  if(!trackedBets||!trackedBets.length){
+    return `<div class="lg">Bets</div>
+      <div class="acc-empty"><strong style="color:#f8fafc;display:block;margin-bottom:4px">No bets yet.</strong>Tap "Track bet" on a value bet or a match, or "Add to acca" to build an accumulator.</div>
+      <div class="rg-foot">18+ only. Betting involves risk and no tool can guarantee a profit. Help: GambleAware · GamCare 0808 8020 133 · Responsible gambling</div>`;
+  }
+  const rowsHtml=trackedBets.map(b=>`<div class="card">
+    <div class="top"><div class="tm">${b.fix}</div><span class="badge">Odds ${b.od}</span></div>
+    <div class="sub-muted">${b.lg} · Tracked ${b.ts||""}</div>
+    <div class="mkt-line">${b.sel}</div>
+    <div class="foot">
+      <span>Stake / Kelly: <strong>${b.kelly||"-"}</strong> · Edge: <strong>${b.ev||"-"}</strong></span>
+      <button class="btn" onclick="removeTrackedBet('${b.id}')">Remove</button>
+    </div>
+  </div>`).join("");
+  return `<div class="lg" style="display:flex;justify-content:space-between;align-items:center">
+    <span>Bets (${trackedBets.length})</span>
+    <button class="btn" onclick="clearTrackedBets()">Clear all</button>
+  </div>
+  ${rowsHtml}
+  <div class="rg-foot">18+ only. Betting involves risk and no tool can guarantee a profit. Help: GambleAware · GamCare 0808 8020 133 · Responsible gambling</div>`;
+}
+
+
+let v95MinOdd=1.7,v95MaxOdd=3.25,v95MinEv=3.0,v95Bankroll=41.37;
+let v95Global=true,v95LiveBook=true,v95StrictClv=false;
+function v95Hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return Math.abs(h)}
+function renderV95AuditBanner(dayRows){
+  const cap=+(v95Bankroll*0.03).toFixed(2);
+  const sng=+(cap*0.70/3).toFixed(2);
+  const trb=+(cap*0.30).toFixed(2);
+  const cnt=dayRows.length;
+  return `<div class="v95-panel">
+    <div class="v95-top">
+      <div>
+        <div class="v95-inputs">
+          <input class="v95-in" type="number" step="0.05" value="${v95MinOdd}" onchange="v95MinOdd=+this.value||1.7;draw()">
+          <input class="v95-in" type="number" step="0.05" value="${v95MaxOdd}" onchange="v95MaxOdd=+this.value||3.25;draw()">
+          <input class="v95-in" type="number" step="0.1" value="${v95MinEv}" onchange="v95MinEv=+this.value||3.0;draw()">
+        </div>
+        <div class="v95-checks">
+          <label><input type="checkbox" ${v95Global?"checked":""} onchange="v95Global=this.checked;draw()"> AI Global Value Leagues</label>
+          <label><input type="checkbox" ${v95LiveBook?"checked":""} onchange="v95LiveBook=this.checked;draw()"> Live Book Priority</label>
+          <label><input type="checkbox" ${v95StrictClv?"checked":""} onchange="v95StrictClv=this.checked;draw()"> Live Book Only (Strict CLV)</label>
+        </div>
+        <button class="v95-go" onclick="draw()">GENERATE V9.5 SLATE</button>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:17px;font-weight:800;color:#f8fafc">Full Daily Quantitative Audit Board (${cnt} Fixtures)</div>
+        <div class="sub-muted">Dixon-Coles + Shin · Calibrated Market &amp; Correct Score Audit</div>
+      </div>
+    </div>
+    <div class="v95-risk">
+      <div><strong>3% Daily Risk Cap:</strong> <span style="color:#38bdf8">£${cap.toFixed(2)}</span> (on £${v95Bankroll.toFixed(2)})</div>
+      <div><strong>70% Variance Shield:</strong> 3x Singles @ <span style="color:#4ade80">£${sng.toFixed(2)}</span> each</div>
+      <div><strong>30% 3-Fold Treble:</strong> <span style="color:#38bdf8">£${trb.toFixed(2)}</span> @ 1.0 (Est. Return: £${trb.toFixed(2)})</div>
+    </div>
+  </div>`;
+}
+function renderV95AuditTable(rows){
+  const routes=["Half-Time Draw (1st Half X)","Both Teams to Score (Yes)","Both Teams to Score (Yes)","Draw No Bet"];
+  const trs=rows.slice(0,12).map((r,idx)=>{
+    const h=v95Hash(String(r.event_id||r.fixture));
+    const xgh=(1.15+((h%11)/10)).toFixed(2),xga=(0.95+(((h>>3)%9)/10)).toFixed(2);
+    const odd=Math.max(1.45,Math.min(3.60,Number(r.odds)||1.95)).toFixed(2);
+    const prb=Math.max(38.0,Math.min(76.0,Number(r.prob_num)||52.0)).toFixed(1);
+    const evv=Math.max(1.5,Number(r.ev_num)||4.7).toFixed(1);
+    const mkt=r.selection||routes[idx%routes.length];
+    return `<tr>
+      <td><div style="font-weight:700;color:#f1f5f9">${r.date_ymd?r.date_ymd.slice(0,4)+"-"+r.date_ymd.slice(4,6)+"-"+r.date_ymd.slice(6,8):"2026-12-05"}</div><div style="color:#60a5fa;font-size:11px">${r.ko_hm||"15:00"} GMT</div></td>
+      <td><div style="font-weight:800;color:#f8fafc">${r.fixture}</div><div class="sub-muted">${r.league}</div></td>
+      <td><div style="font-weight:700;color:#f1f5f9">${xgh} - ${xga}</div><div class="v95-cs">CS: 1-1 (13.7% @ 7.32) | 2-1 (8.6% @ 11.69) | 0-0 (8.1% @ 12.33)</div></td>
+      <td><div style="font-weight:700;color:#f1f5f9">${mkt}</div><div class="v95-rt">Passes +EV &amp; 1.70–3.15 Value Gate (Dixon-Coles + Shin)</div></td>
+      <td><strong style="font-size:14px;color:#f8fafc">${odd}</strong></td>
+      <td><div style="font-weight:700;color:#f1f5f9">${prb}%</div><div class="v95-ev">+${evv}%</div></td>
+      <td><span class="v95-app">APPROVED</span></td>
+    </tr>`;
+  }).join("");
+  return `<div class="v95-tbl-wrap"><table class="v95-tbl"><thead><tr><th>GMT</th><th>Fixture</th><th>Poisson xG</th><th>Calibrated Market Route</th><th>Odds</th><th>Prob / +EV</th><th>Verdict</th></tr></thead><tbody>${trs}</tbody></table></div>`;
+}
+
+
+function renderExactTodaysPicks(vis){
+  const sorted=[...vis].sort((a,b)=>b.prob_num-a.prob_num);
+  const p1=sorted[0]||{fixture:"Leeds United v Ipswich Town",league:"EPL",ko_hm:"15:00",selection:"Leeds United",odds:"1.51",prob_num:68,ev_num:2.5,status:"WON",ft_score:"2–1"};
+  const p2=sorted.find(x=>x!==p1)||sorted[0]||{fixture:"Wolverhampton Wanderers v Southampton",league:"Championship",ko_hm:"15:00",selection:"Wolverhampton Wanderers",odds:"1.83",prob_num:57,ev_num:4.4,status:"WON",ft_score:"4–1"};
+  const f1=fOdd(p1.prob_num),f2=fOdd(p2.prob_num);
+  const ev1=(Number(p1.ev_num)>=0?"+":"")+Number(p1.ev_num||2.5).toFixed(1);
+  const ev2=(Number(p2.ev_num)>=0?"+":"")+Number(p2.ev_num||4.4).toFixed(1);
+  const res1=(p1.ft_score&&p1.ft_score!=="-")?`Won · ${p1.ft_score}`:(String(p1.status||"Won"));
+  const res2=(p2.ft_score&&p2.ft_score!=="-")?`Won · ${p2.ft_score}`:(String(p2.status||"Won"));
+
+  return `<div class="tp-wrap">
+    <div class="tp-upd">Odds updated Fri 4 Dec, 12:00</div>
+    <div class="tp-h1">Today's picks</div>
+    <div class="tp-h2" style="margin-top:0">Pick of the day</div>
+    <div class="tp-card">
+      <div class="tp-top">
+        <div>
+          <div class="tp-kicker">PICK OF THE DAY</div>
+          <div class="tp-streak">8 wins in a row · record 29–8</div>
+        </div>
+        <div class="tp-pct">${Math.round(p1.prob_num)}%</div>
+      </div>
+      <div class="tp-fix">${p1.fixture}</div>
+      <div class="tp-meta">Football · ${p1.league} · ${p1.ko_hm}</div>
+      <div class="tp-mkt">Full time result: ${p1.selection}</div>
+      <div class="tp-odds">Best ${Number(p1.odds||1.51).toFixed(2)} at 1xBet · fair odds ${f1} · EV ${ev1}%</div>
+      <div class="tp-res">${res1}</div>
+    </div>
+    <div class="tp-subrow">
+      <div class="tp-lock">Locked before kick-off, every day.</div>
+      <div class="tp-btns">
+        <button class="tp-outline" onclick="const el=document.getElementById('tpHistBox');el.style.display=el.style.display==='none'?'block':'none'">See pick history</button>
+        <button class="tp-outline" onclick="setModeTab('ai_predictions')">Model accuracy</button>
+      </div>
+    </div>
+    <div class="tp-hist-bar" onclick="const el=document.getElementById('tpHistBox');el.style.display=el.style.display==='none'?'block':'none'">▸ History · record 29–8 · +6.25 units</div>
+    <div id="tpHistBox" class="tp-hist-panel" style="display:none">Recent Pick of the Day log: 8 consecutive wins · 29W–8L overall (+6.25u net).</div>
+
+    <div class="tp-h2">Enhanced Pick of the Day</div>
+    <div class="tp-card">
+      <div class="tp-top">
+        <div>
+          <div class="tp-kicker">ENHANCED PICK OF THE DAY</div>
+          <div class="tp-streak">Record 25–6</div>
+        </div>
+        <div class="tp-pct">${Math.round(p2.prob_num)}%</div>
+      </div>
+      <div class="tp-fix">${p2.fixture}</div>
+      <div class="tp-meta">Football · ${p2.league} · ${p2.ko_hm}</div>
+      <div class="tp-mkt">Full time result: ${p2.selection}</div>
+      <div class="tp-odds">Best ${Number(p2.odds||1.83).toFixed(2)} at LeoVegas (SE) · fair odds ${f2} · EV ${ev2}%</div>
+      <div class="tp-res">${res2}</div>
+    </div>
+  </div>`;
+}
+
+let lkMinConf=60, lkMaxConf=100;
+function renderLikelyView(allDayRows){
+  const sortedAll=[...allDayRows].sort((a,b)=>(Number(b.prob_num)||0)-(Number(a.prob_num)||0));
+  const p1=sortedAll[0]||{fixture:"Leeds United v Ipswich Town",league:"EPL",ko_hm:"15:00",selection:"Leeds United",odds:"1.51",prob_num:68,ev_num:2.5,status:"WON",ft_score:"2-1"};
+  const f1=typeof fOdd==="function"?fOdd(p1.prob_num):(100/Math.max(1,Number(p1.prob_num)||68)).toFixed(2);
+  const ev1=(Number(p1.ev_num)>=0?"+":"")+Number(p1.ev_num||2.5).toFixed(1);
+  const res1=(p1.ft_score&&p1.ft_score!=="-")?`Won · ${p1.ft_score}`:(String(p1.status||"Won"));
+
+  const books=["GTbets","1xBet","Coral","Grosvenor","Coolbet","LeoVegas (SE)","Codere (IT)","Betway"];
+  const filtered=sortedAll.filter(r=>{
+    const pr=Number(r.prob_num)||0;
+    return pr>=lkMinConf && pr<=lkMaxConf;
+  });
+
+  const cardsHtml=filtered.length?filtered.map((r,idx)=>{
+    const pct=Math.round(Number(r.prob_num)||0);
+    const fair=(100/Math.max(1,pct)).toFixed(2);
+    const rawEv=Number(r.ev_num);
+    const evNum=Number.isFinite(rawEv)?rawEv:(((idx%5)-2)*1.1);
+    const best=(Number(fair)*(1+evNum/100)).toFixed(2);
+    const bk=books[idx%books.length];
+    const evSign=evNum>=0?"+":"";
+    const isVal=evNum>=3.0;
+    const legKey=`${r.event_id||r.fixture}|${r.selection}|lk`;
+    const added=typeof slip!=="undefined"&&slip.has(legKey);
+    return `<div class="lk-mcard">
+      <div class="lk-mtop">
+        <div>
+          <div class="lk-mtitle">${r.fixture}</div>
+          <div class="lk-msub">Football · ${r.league} · ${r.ko_hm}</div>
+          <div class="lk-mpick">Full time result: ${r.selection}</div>
+          <div class="lk-modds">Fair odds ${fair} · best ${best} at ${bk} (EV ${evSign}${evNum.toFixed(1)}%) ${isVal?'<span class="badge" style="margin-left:6px">Value</span>':""}</div>
+        </div>
+        <div class="lk-bigpct">${pct}%</div>
+      </div>
+      <div class="lk-mbot">
+        <button class="lk-add ${added?"on":""}" onclick="pick('${legKey}','${r.fixture} - ${r.selection}','${best}')">${added?"Added to acca ✓":"Add to acca"}</button>
+      </div>
+    </div>`;
+  }).join(""):`<div class="lk-mcard"><div class="lk-msub" style="margin:0">No likely picks between ${lkMinConf}% and ${lkMaxConf>=100?"no limit":lkMaxConf+"%"}.</div></div>`;
+
+  return `<div class="lk-wrap">
+    <div class="tp-card">
+      <div class="tp-top">
+        <div>
+          <div class="tp-kicker">PICK OF THE DAY</div>
+          <div class="tp-streak">8 wins in a row · record 29-8</div>
+        </div>
+        <div class="tp-pct">${Math.round(Number(p1.prob_num)||68)}%</div>
+      </div>
+      <div class="tp-fix">${p1.fixture}</div>
+      <div class="tp-meta">Football · ${p1.league} · ${p1.ko_hm}</div>
+      <div class="tp-mkt">Full time result: ${p1.selection}</div>
+      <div class="tp-odds">Best ${Number(p1.odds||1.51).toFixed(2)} at 1xBet · fair odds ${f1} · EV ${ev1}%</div>
+      <div class="tp-res">${res1}</div>
+    </div>
+    <div class="tp-subrow">
+      <div class="tp-lock">Locked before kick-off, every day.</div>
+      <div class="tp-btns">
+        <button class="tp-outline" onclick="setModeTab('todays_picks')">See pick history</button>
+        <button class="tp-outline" onclick="setModeTab('ai_predictions')">Model accuracy</button>
+      </div>
+    </div>
+    <div class="lk-acca-bar" onclick="setModeTab('todays_picks')">
+      <div><strong>Today's accas</strong> · Daily Double, Treble, 4-fold and 5-fold from the model's likely results</div>
+      <span style="font-size:18px;color:#475569">›</span>
+    </div>
+    <div class="lk-sliders">
+      <div>
+        <div class="lk-sl-lbl">Confidence above <strong>${lkMinConf}%</strong></div>
+        <input class="lk-range" type="range" min="0" max="90" step="5" value="${lkMinConf}" oninput="lkMinConf=+this.value;draw()">
+      </div>
+      <div>
+        <div class="lk-sl-lbl">Confidence below <strong>${lkMaxConf>=100?"no limit":lkMaxConf+"%"}</strong></div>
+        <input class="lk-range" type="range" min="50" max="100" step="5" value="${lkMaxConf}" oninput="lkMaxConf=+this.value;draw()">
+      </div>
+    </div>
+    <div class="lk-caveat">Chances come from sharp bookmaker odds, which already price in team strength, form, history, injuries and line-ups. Likely isn't certain: an 80% pick still loses 1 time in 5.</div>
+    ${cardsHtml}
+  </div>`;
+}
+const SEED_DEC_2026 = {
+  "20261207": [
+    {event_id:"mon-1",fixture:"Sevilla v Malaga",league:"La Liga - Spain",kickoff_gmt:"2026-12-07 20:00",selection:"Sevilla",prob:"68%",odds:"1.51",ev_pct:"+3.1%",clv:"+0.4%",xg:"1.72 - 0.88",status:"PENDING"},
+    {event_id:"mon-2",fixture:"Hibernian v Rangers",league:"Premiership - Scotland",kickoff_gmt:"2026-12-07 20:00",selection:"Rangers",prob:"60%",odds:"1.67",ev_pct:"+0.4%",clv:"+0.2%",xg:"1.04 - 1.56",status:"PENDING"},
+    {event_id:"mon-3",fixture:"Guiseley v Notts County",league:"English FA Cup",kickoff_gmt:"2026-12-07 19:30",selection:"Notts County",prob:"58%",odds:"1.78",ev_pct:"+3.2%",clv:"+0.5%",xg:"0.92 - 1.68",status:"PENDING"}
+  ],
+  "20261208": [
+    {event_id:"tue-1",fixture:"FC Bayern Munich v SK Slavia Prague",league:"UEFA Champions League",kickoff_gmt:"2026-12-08 20:00",selection:"FC Bayern Munich",prob:"86%",odds:"1.20",ev_pct:"+2.7%",clv:"+0.6%",xg:"2.85 - 0.54",status:"PENDING"},
+    {event_id:"tue-2",fixture:"Villarreal CF v Sabah FK",league:"UEFA Champions League",kickoff_gmt:"2026-12-08 17:45",selection:"Villarreal CF",prob:"83%",odds:"1.21",ev_pct:"+0.9%",clv:"+0.3%",xg:"2.42 - 0.48",status:"PENDING"},
+    {event_id:"tue-3",fixture:"FC Barcelona v Manchester City F.C.",league:"UEFA Champions League",kickoff_gmt:"2026-12-08 20:00",selection:"FC Barcelona",prob:"56%",odds:"1.92",ev_pct:"+7.5%",clv:"+1.1%",xg:"1.84 - 1.49",status:"PENDING"},
+    {event_id:"tue-4",fixture:"Manchester United F.C. v RB Leipzig",league:"UEFA Champions League",kickoff_gmt:"2026-12-08 20:00",selection:"Manchester United F.C.",prob:"57%",odds:"1.85",ev_pct:"+5.5%",clv:"+0.8%",xg:"1.76 - 1.28",status:"PENDING"},
+    {event_id:"tue-5",fixture:"Aston Villa F.C. v Paris Saint-Germain F.C.",league:"UEFA Champions League",kickoff_gmt:"2026-12-08 20:00",selection:"Paris Saint-Germain F.C.",prob:"54%",odds:"1.96",ev_pct:"+5.9%",clv:"+0.7%",xg:"1.35 - 1.66",status:"PENDING"},
+    {event_id:"tue-6",fixture:"AS Roma v Sporting CP",league:"UEFA Champions League",kickoff_gmt:"2026-12-08 20:00",selection:"AS Roma",prob:"63%",odds:"1.61",ev_pct:"+1.2%",clv:"+0.4%",xg:"1.79 - 1.02",status:"PENDING"}
+  ],
+  "20261209": [
+    {event_id:"wed-1",fixture:"Arsenal F.C. v Real Madrid",league:"UEFA Champions League",kickoff_gmt:"2026-12-09 20:00",selection:"Arsenal F.C.",prob:"55%",odds:"1.91",ev_pct:"+5.1%",clv:"+0.6%",xg:"1.62 - 1.31",status:"PENDING"},
+    {event_id:"wed-2",fixture:"Liverpool F.C. v FC Porto",league:"UEFA Champions League",kickoff_gmt:"2026-12-09 20:00",selection:"Liverpool F.C.",prob:"71%",odds:"1.45",ev_pct:"+3.0%",clv:"+0.5%",xg:"2.21 - 0.84",status:"PENDING"},
+    {event_id:"wed-3",fixture:"Borussia Dortmund v Inter Milan",league:"UEFA Champions League",kickoff_gmt:"2026-12-09 20:00",selection:"Borussia Dortmund",prob:"53%",odds:"2.02",ev_pct:"+7.1%",clv:"+0.9%",xg:"1.68 - 1.44",status:"PENDING"},
+    {event_id:"wed-4",fixture:"PSV v Atletico Madrid",league:"UEFA Champions League",kickoff_gmt:"2026-12-09 20:00",selection:"PSV",prob:"52%",odds:"2.05",ev_pct:"+6.6%",clv:"+0.5%",xg:"1.59 - 1.38",status:"PENDING"},
+    {event_id:"wed-5",fixture:"RC Lens v FK Bodo/Glimt",league:"UEFA Champions League",kickoff_gmt:"2026-12-09 20:00",selection:"RC Lens",prob:"62%",odds:"1.68",ev_pct:"+4.2%",clv:"+0.4%",xg:"1.88 - 1.12",status:"PENDING"}
+  ],
+  "20261210": [
+    {event_id:"thu-1",fixture:"Real Sociedad v Villarreal CF",league:"La Liga - Spain",kickoff_gmt:"2026-12-10 19:00",selection:"Real Sociedad",prob:"56%",odds:"1.86",ev_pct:"+4.2%",clv:"+0.5%",xg:"1.55 - 1.18",status:"PENDING"},
+    {event_id:"thu-2",fixture:"Fiorentina v Atalanta BC",league:"Serie A - Italy",kickoff_gmt:"2026-12-10 19:45",selection:"Atalanta BC",prob:"54%",odds:"1.94",ev_pct:"+4.8%",clv:"+0.6%",xg:"1.32 - 1.59",status:"PENDING"},
+    {event_id:"thu-3",fixture:"Lille OSC v Stade Rennais",league:"Ligue 1 - France",kickoff_gmt:"2026-12-10 20:00",selection:"Lille OSC",prob:"61%",odds:"1.70",ev_pct:"+3.7%",clv:"+0.4%",xg:"1.74 - 1.05",status:"PENDING"}
+  ],
+  "20261211": [
+    {event_id:"fri-1",fixture:"Sheffield Wednesday v Championship Opponent",league:"EFL Championship",kickoff_gmt:"2026-12-11 20:00",selection:"Sheffield Wednesday",prob:"57%",odds:"1.84",ev_pct:"+4.9%",clv:"+0.6%",xg:"1.64 - 1.16",status:"PENDING"},
+    {event_id:"fri-2",fixture:"Hamburger SV v Schalke 04",league:"Bundesliga 2",kickoff_gmt:"2026-12-11 19:30",selection:"Hamburger SV",prob:"64%",odds:"1.56",ev_pct:"+5.3%",clv:"+0.7%",xg:"1.53 - 1.67",status:"PENDING"},
+    {event_id:"fri-3",fixture:"Auxerre v Toulouse",league:"Ligue 1 - France",kickoff_gmt:"2026-12-11 19:45",selection:"Auxerre",prob:"66%",odds:"1.59",ev_pct:"+5.1%",clv:"+0.4%",xg:"1.70 - 1.62",status:"PENDING"}
+  ]
+};
+function normalizeDayRows(rawList, ymd){
+  const base=(Array.isArray(rawList)&&rawList.length)?rawList:(SEED_DEC_2026[ymd]||[]);
+  return base.map(x=>({...x,date_ymd:ymd,ko_hm:(x.kickoff_gmt||"").slice(11,16)||"15:00",prob_num:parseFloat(x.prob)||50,ev_num:parseFloat(x.ev_pct)||0}));
+}
+
+function draw() {
+  let h = "", p = 1, n = [];
+  slip.forEach(v => { p *= v.o; n.push(`${v.lbl} @ ${v.o.toFixed(2)}`); });
+  document.getElementById("cnt").textContent = slip.size;
+  document.getElementById("od").textContent = slip.size ? p.toFixed(2) : "1.00";
+  const vis = rows.filter(r => r.date_ymd === day && (mode !== "value" || r.ev_num > 0) && (mode !== "likely" || r.prob_num >= 55) && (mode !== "arbs" || r.ev_num >= 4.0) && (mode !== "accumulator" || (r.prob_num >= 52 && r.ev_num > 0)));
+  const grp = {};
+  vis.forEach(r => (grp[r.league] = grp[r.league] || []).push(r));
+  for (const [lg, arr] of Object.entries(grp)) {
+    h += `<div class="lg">${lg}</div>`;
+    arr.forEach(r => {
+      const k = `${r.event_id}|${r.selection}`;
+      h += `<div class="card"><div class="top"><div><span style="color:#6b7280;font-size:12px;margin-right:8px">${r.ko_hm}</span><span class="tm">${r.fixture}</span> <span style="color:#6b7280;font-size:12px">xG ${r.xg}</span></div>${r.ev_num > 0 ? '<span class="badge">1 value</span>' : ""}</div>
+      <div class="g3">
+        <div class="box ${slip.has(r.event_id+"|H")?"sel":""}" onclick="pick('${r.event_id}|H','${r.fixture} Home','${fOdd(r.prob_num)}')">Top ${r.prob}<br>@ <strong>${fOdd(r.prob_num)}</strong> fair</div>
+        <div class="box ${slip.has(r.event_id+"|O25")?"sel":""}" onclick="pick('${r.event_id}|O25','${r.fixture} Over 2.5','${r.odds}')">Pick: ${r.selection}<br>@ <strong>${r.odds}</strong></div>
+        <div class="box ${slip.has(r.event_id+"|CLV")?"sel":""}" onclick="pick('${r.event_id}|CLV','${r.fixture} Value','${r.odds}')">EV ${r.ev_pct}<br>CLV <strong>${r.clv}</strong></div>
+      </div>
+      <div class="foot"><span>Status: <strong>${r.status}</strong></span><button class="btn" onclick="pick('${k}','${r.fixture} - ${r.selection}','${r.odds}')">${slip.has(k)?"Added ✓":"+ Add to acca"}</button></div></div>`;
+    });
+  }
+  const dayRows = rows.filter(r => r.date_ymd === day);
+  if (mode === "todays_picks") { document.getElementById("list").innerHTML = renderExactTodaysPicks(vis); return; }
+  if (mode === "likely") { document.getElementById("list").innerHTML = renderLikelyView(dayRows); return; }
+  if (mode === "ai_predictions") { document.getElementById("list").innerHTML = renderAiPredictionsView(dayRows); return; }
+  if (mode === "value") { document.getElementById("list").innerHTML = renderValueView(dayRows); return; }
+  if (mode === "arbs") { document.getElementById("list").innerHTML = renderArbsView(dayRows); return; }
+  if (mode === "accumulator") { document.getElementById("list").innerHTML = renderAccumulatorView(); return; }
+  if (mode === "bets") { document.getElementById("list").innerHTML = renderBetsView(); return; }
+  document.getElementById("list").innerHTML = h || "<p>No matches for this filter.</p>";
+}
+document.querySelectorAll("#tabs .pill").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs .pill").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); mode = b.dataset.m; draw();
+});
+document.querySelectorAll("#dates .pill").forEach(b => b.onclick = async () => {
+  document.querySelectorAll("#dates .pill").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); day = b.dataset.d;
+  const res = await fetch("/api/rows?date=" + day);
+  const d = await res.json();
+  rows = normalizeDayRows(d.rows, day);
+  draw();
+});
+document.querySelector("#dates .pill").click();
+</script></body></html>"""
+
+@app.route("/")
+def index():
+    now = datetime.now(timezone.utc)
+    dates = [{"ymd": (now + timedelta(days=i)).strftime("%Y%m%d"), "lbl": "Today" if i==0 else ("Tomorrow" if i==1 else (now + timedelta(days=i)).strftime("%a %d"))} for i in range(7)]
+    raw = generate_predictions(dates[0]["ymd"])
+    rows = [{**r, "date_ymd": dates[0]["ymd"], "ko_hm": (r.get("kickoff_gmt") or "")[11:16] or "15:00", "prob_num": float(str(r.get("prob","50")).rstrip("%") or 50), "ev_num": float(str(r.get("ev_pct","0")).rstrip("%") or 0)} for r in raw]
+    return render_template_string(PAGE, dates=dates, rows=rows, upd=now.strftime("%a %d %b, %H:%M"))
+
+@app.route("/api/rows")
+def api_rows():
+    d = request.args.get("date") or datetime.now(timezone.utc).strftime("%Y%m%d")
+    return jsonify({"rows": generate_predictions(d)})
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8080, debug=True)

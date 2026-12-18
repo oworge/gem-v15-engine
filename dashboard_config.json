@@ -1,0 +1,16 @@
+{
+    "dateTabs":  [
+                     "Today",
+                     "Tomorrow",
+                     "Mon 07",
+                     "Tue 08",
+                     "Wed 09",
+                     "Thu 10",
+                     "Fri 11"
+                 ],
+    "sections":  [
+                     "Likely",
+                     "AI predictions",
+                     "Value"
+                 ]
+}

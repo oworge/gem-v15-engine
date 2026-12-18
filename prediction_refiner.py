@@ -1,4 +1,4 @@
-# === GEM V15-DC-13.0 PREDICTION REFINER (npxG + LINEUP DELTA + MARKET CALIBRATION) ===
+# === GM V15 PRO-DC-13.0 PREDICTION REFINER (npxG + LINEUP DELTA + MARKET CALIBRATION) ===
 import math
 
 # Market-specific shrinkage/calibration parameters learned from empirical football Brier scores

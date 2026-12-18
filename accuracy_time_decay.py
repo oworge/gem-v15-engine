@@ -1,4 +1,4 @@
-﻿
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # ACCURACY IMPROVEMENT: Exponential Time Decay
 # Weight recent matches more heavily

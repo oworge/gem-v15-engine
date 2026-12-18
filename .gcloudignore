@@ -1,6 +1,5 @@
-﻿.git
-__pycache__
+﻿__pycache__/
 *.pyc
-.venv
-venv
-AppData
+*.bak*
+*.ps1
+AppData/

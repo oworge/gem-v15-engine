@@ -1,0 +1,71 @@
+{
+    "valueBets":  [
+                      {
+                          "pick":  "Hearts",
+                          "fixture":  "Pafos FC v Hearts",
+                          "kelly":  9.27,
+                          "ev":  6
+                      },
+                      {
+                          "pick":  "Grimsby Town",
+                          "fixture":  "Grimsby Town v Barnet",
+                          "kelly":  10.58,
+                          "ev":  5.5
+                      },
+                      {
+                          "pick":  "AGF Aarhus",
+                          "fixture":  "Inter Club d\u0027Escaldes v AGF Aarhus",
+                          "kelly":  24.3,
+                          "ev":  4.7
+                      },
+                      {
+                          "pick":  "Valencia",
+                          "fixture":  "Valencia v Espanyol",
+                          "kelly":  8.25,
+                          "ev":  4.2
+                      },
+                      {
+                          "pick":  "Wrexham AFC",
+                          "fixture":  "Wrexham AFC v Queens Park Rangers",
+                          "kelly":  7.34,
+                          "ev":  4.2
+                      },
+                      {
+                          "pick":  "SV Zulte-Waregem",
+                          "fixture":  "Cercle Brugge KSV v SV Zulte-Waregem",
+                          "kelly":  4.7,
+                          "ev":  4
+                      },
+                      {
+                          "pick":  "Sparta Rotterdam",
+                          "fixture":  "Fortuna Sittard v Sparta Rotterdam",
+                          "kelly":  5.56,
+                          "ev":  3.9
+                      },
+                      {
+                          "pick":  "Gillingham",
+                          "fixture":  "Gillingham v Cheltenham Town",
+                          "kelly":  9.49,
+                          "ev":  3.7
+                      },
+                      {
+                          "pick":  "RB Leipzig",
+                          "fixture":  "RB Leipzig v Borussia Dortmund",
+                          "kelly":  6.99,
+                          "ev":  3.6
+                      },
+                      {
+                          "pick":  "Port Vale",
+                          "fixture":  "Port Vale v Rotherham United",
+                          "kelly":  10.54,
+                          "ev":  3.2
+                      },
+                      {
+                          "pick":  "Stoke City",
+                          "fixture":  "Burnley v Stoke City",
+                          "kelly":  4.01,
+                          "ev":  3
+                      }
+                  ],
+    "oddsUpdated":  "Fri 18 Dec, 09:45 UTC"
+}

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEM V15 — Arbs</title>
+<style>
+  :root{--bg:#0b0f19;--card:#111827;--bd:#1f2937;--tx:#f8fafc;--mu:#94a3b8;--ac:#10b981;--bl:#38bdf8;--am:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,Segoe UI,sans-serif;padding:0 16px 70px}
+  .wrap{max-width:1180px;margin:0 auto}
+  .nav{display:flex;gap:6px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap;position:sticky;top:0;background:var(--bg);z-index:30}
+  .nav a{color:var(--mu);text-decoration:none;font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px}
+  .nav a.active,.nav a:hover{background:#1e293b;color:var(--tx)}
+  .nav a.active{color:var(--ac)}
+  .stamp{margin-left:auto;font-size:12px;color:var(--mu)}
+  .controls{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:14px 0 10px;padding:12px 16px;background:var(--card);border:1px solid var(--bd);border-radius:12px;font-size:13px;color:var(--mu)}
+  .controls label{font-weight:600;color:#e2e8f0}
+  .controls input{background:#0b0f19;border:1px solid #334155;color:#f8fafc;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:700;width:110px;text-align:right}
+  .warn-bar{font-size:12px;color:#fbbf24;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:10px;padding:9px 14px;margin-bottom:14px;line-height:1.45}
+  .a-card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+  .a-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .a-fix{font-size:17px;font-weight:700}
+  .a-meta{font-size:12px;color:var(--mu);margin-top:3px}
+  .arb-badge{background:rgba(16,185,129,.16);color:var(--ac);font-weight:800;font-size:14px;padding:5px 12px;border-radius:8px;white-space:nowrap}
+  .a-mkt{font-size:12.5px;font-weight:700;color:#cbd5e1;margin:10px 0 8px}
+  .legs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+  .leg{background:#0b0f19;border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+  .leg-stake{font-size:18px;font-weight:800;color:var(--tx);font-variant-numeric:tabular-nums}
+  .leg-side{font-size:12.5px;font-weight:600;color:#e2e8f0;margin-top:2px}
+  .leg-bk{font-size:12px;color:var(--bl);margin-top:3px;font-weight:600}
+  .a-foot{margin-top:10px;padding-top:10px;border-top:1px solid var(--bd);font-size:12.5px;color:#cbd5e1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .a-prof{color:var(--ac);font-weight:800}
+  .foot-note{font-size:11.5px;color:var(--mu);margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nav">
+    <a href="/matches">Matches</a>
+    <a href="/pro">Today&#39;s picks</a>
+    <a href="/likely">Likely</a>
+    <a href="/ai">AI predictions</a>
+    <a href="/value">Value</a>
+    <a href="/arbs" class="active">Arbs</a>
+    <a href="/accumulator">Accumulator</a>
+    <a href="/bets">Bets</a>
+    <span class="stamp">Odds updated {{ now_str }} UTC</span>
+  </div>
+
+  <div class="controls">
+    <label for="total-stake">Total stake per arb</label>
+    <input id="total-stake" type="number" min="1" step="10" value="100" oninput="render()">
+    <span style="margin-left:auto" id="cnt-lbl"></span>
+  </div>
+
+  <div class="warn-bar">Prices are from the last odds update and can move or be withdrawn: check every price before betting, and place all legs quickly. Bookmakers may limit accounts that arb.</div>
+
+  <div id="arb-list"></div>
+  <div class="foot-note">18+ only. Updated daily.</div>
+</div>
+<script>
+const ARBS = {{ arbs_json|safe }};
+function render(){
+  const total = Math.max(1, parseFloat(document.getElementById('total-stake').value || 100));
+  document.getElementById('cnt-lbl').textContent = ARBS.length + ' live arbs';
+  document.getElementById('arb-list').innerHTML = ARBS.map(a => {
+    const invSum = a.legs.reduce((s, l) => s + (1 / l.odds), 0);
+    const calcLegs = a.legs.map(l => {
+      const st = ((1 / l.odds) / invSum) * total;
+      const ret = st * l.odds;
+      return { ...l, stake: st, ret: ret };
+    });
+    const minRet = Math.min(...calcLegs.map(l => l.ret));
+    const sumStake = calcLegs.reduce((s, l) => s + parseFloat(l.stake.toFixed(2)), 0);
+    const profit = minRet - sumStake;
+    const legHtml = calcLegs.map(l =>
+      `<div class="leg">
+        <div class="leg-stake">${l.stake.toFixed(2)}</div>
+        <div class="leg-side">on ${l.side}</div>
+        <div class="leg-bk">${l.odds.toFixed(2)} at ${l.bookie}</div>
+      </div>`
+    ).join('');
+    return `<div class="a-card">
+      <div class="a-top">
+        <div>
+          <div class="a-fix">${a.fixture}</div>
+          <div class="a-meta">Football &middot; ${a.league} &middot; ${a.ko}</div>
+        </div>
+        <span class="arb-badge">+${a.pct.toFixed(1)}%</span>
+      </div>
+      <div class="a-mkt">${a.market}</div>
+      <div class="legs">${legHtml}</div>
+      <div class="a-foot">
+        <span>Returns at least <b>${minRet.toFixed(2)}</b> whichever wins</span>
+        <span class="a-prof">profit ${profit.toFixed(2)} on ${sumStake.toFixed(2)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+render();
+</script>
+</body>
+</html>
